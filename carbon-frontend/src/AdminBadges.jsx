@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import "./AdminBadges.css";
 
-const API = "http://localhost:8080/api/admin/badges";
+const API = "/api/admin/badges";
 
 const CRITERIA = [
   { value: "TOTAL_ACTIVITIES", label: "Total Activities" },

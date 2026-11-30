@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import "./AdminDashboard.css";
 
-const API = "http://localhost:8080";
+const API = "";
 
 const toArray = (value) => {
   if (Array.isArray(value)) return value;

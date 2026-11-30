@@ -15,7 +15,7 @@ import {
   CalendarDays
 } from "lucide-react";
 
-const API = "http://localhost:8080/api";
+const API = "/api";
 
 const fmt = value => Number(value || 0).toFixed(2);
 

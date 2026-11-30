@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import "./AdminAnalytics.css";
 
-const API = "http://localhost:8080";
+const API = "";
 
 const COLORS = [
   "#18a77b", "#71a9e8", "#f5ac72",

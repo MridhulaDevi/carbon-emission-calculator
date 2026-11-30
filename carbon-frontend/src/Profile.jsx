@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./Profile.css";
 
-const API = "http://localhost:8080/api/profile";
+const API = "/api/profile";
 
 function Profile({ token, onBack }) {
   const [profile, setProfile] = useState({

@@ -26,7 +26,7 @@ import AdminUsers from "./AdminUsers";
 import AdminActivities from "./AdminActivities";
 import AdminEmissionFactors from "./AdminEmissionFactors";
 
-const API = "http://localhost:8080";
+const API = "";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 

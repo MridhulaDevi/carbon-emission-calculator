@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import "./Badges.css";
 
-const API = "http://localhost:8080/api/badges";
+const API = "/api/badges";
 
 const CRITERIA_LABELS = {
   TOTAL_ACTIVITIES: "Activities",

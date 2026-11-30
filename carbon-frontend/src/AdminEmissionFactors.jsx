@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import "./AdminEmissionFactors.css";
 
-const API_URL = "http://localhost:8080";
+const API_URL = "";
 
 const CATEGORIES = [
   "transport",

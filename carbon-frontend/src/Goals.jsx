@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import "./Goals.css";
 
-const API = "http://localhost:8080/api/goals";
+const API = "/api/goals";
 
 const today = () => {
   const d = new Date();

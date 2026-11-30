@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./AdminUsers.css";
 
-const API_URL = "http://localhost:8080";
+const API_URL = "";
 
 function AdminUsers() {
   const [users, setUsers] = useState([]);

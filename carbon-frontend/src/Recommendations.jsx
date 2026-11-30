@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./Recommendations.css";
 
-const API = "http://localhost:8080/api";
+const API = "/api";
 
 const CATEGORY_META = {
   transport: { icon: "✈", title: "Transport", color: "blue" },

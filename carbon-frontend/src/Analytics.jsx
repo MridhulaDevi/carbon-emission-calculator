@@ -32,7 +32,7 @@ import CommunityAnalytics from "./CommunityAnalytics";
 import "./Dashboard.css";
 import "./Analytics.css";
 
-const API = "http://localhost:8080/api";
+const API = "/api";
 
 const COLORS = {
   transport: "#60a5fa",

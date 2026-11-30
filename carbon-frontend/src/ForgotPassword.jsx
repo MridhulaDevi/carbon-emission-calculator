@@ -18,7 +18,7 @@ import {
 import LanguageSwitcher from "./LanguageSwitcher";
 import "./ForgotPassword.css";
 
-const API = "http://localhost:8080/api/auth";
+const API = "/api/auth";
 
 function ForgotPassword({ onBack }) {
 

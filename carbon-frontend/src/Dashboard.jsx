@@ -24,7 +24,7 @@ import {
 import ClimatePoster from "./ClimatePoster";
 import "./Dashboard.css";
 
-const API_URL = "http://localhost:8080/api";
+const API_URL = "/api";
 
 const COLORS = {
   transport: "#60a5fa",

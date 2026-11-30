@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "CarbonDown - Personal Climate Tracker",
+  "short_name": "CarbonDown",
+  "description": "Track, understand and reduce your carbon footprint.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#123d30",
+  "background_color": "#f6f8f7",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./Activities.css";
 
-const API = "http://localhost:8080";
+const API = "";
 
 // Change these only if your Spring Boot controller uses different paths.
 const FACTORS_URL = "/api/emission-factors";
