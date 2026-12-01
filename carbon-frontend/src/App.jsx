@@ -9,7 +9,8 @@ import LandingPage from "./LandingPage";
 import Sidebar from "./Sidebar";
 import LanguageSwitcher from "./LanguageSwitcher";
 import ForgotPassword from "./ForgotPassword";
-
+import Support from "./Support";
+import AdminSupport from "./AdminSupport";
 import Analytics from "./Analytics";
 import Leaderboard from "./Leaderboard";
 import Dashboard from "./Dashboard";
@@ -902,6 +903,9 @@ function App() {
             onBack={() => navigate("dashboard")}
           />
         )}
+        {page === "support" && (
+          <Support token={token} />
+        )}
 
         {page === "admin" && (
           <AdminDashboard setPage={navigate} />
@@ -925,6 +929,9 @@ function App() {
 
         {page === "admin-factors" && (
           <AdminEmissionFactors setPage={navigate} />
+        )}
+        {page === "admin-support" && (
+          <AdminSupport token={token} />
         )}
 
       </main>

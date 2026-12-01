@@ -394,3 +394,401 @@
     transform: none;
   }
 }
+
+/* ==========================================
+   CARBONDOWN MOBILE SIDEBAR
+========================================== */
+
+.carbon-mobile-header,
+.carbon-sidebar-close,
+.carbon-sidebar-overlay {
+  display: none;
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE DRAWER
+========================================== */
+
+@media (max-width: 750px) {
+
+  .app-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-content {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    flex: 1 1 auto !important;
+    overflow-x: hidden;
+  }
+
+  /* MOBILE TOP BAR */
+
+  .carbon-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    min-height: 68px;
+    padding: 12px 18px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    background: #101d2b;
+    color: #ffffff;
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    box-sizing: border-box;
+    box-shadow: 0 4px 20px rgba(16, 29, 43, 0.12);
+  }
+
+  /* HAMBURGER BUTTON */
+
+  .carbon-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #d5e9e1;
+    cursor: pointer;
+    transition: background 0.25s ease,
+                transform 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .carbon-mobile-toggle:active {
+    transform: scale(0.92);
+    background: rgba(31, 157, 139, 0.2);
+  }
+
+  /* MOBILE BRAND */
+
+  .carbon-mobile-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .carbon-mobile-leaf {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: rgba(31, 157, 139, 0.15);
+    color: #65d6b5;
+  }
+
+  .carbon-mobile-brand h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.6px;
+    line-height: 1.2;
+  }
+
+  .carbon-mobile-brand small {
+    display: block;
+    margin-top: 4px;
+    color: #b9d77a;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1.7px;
+    text-transform: uppercase;
+  }
+
+  /* GLOWING GREEN STATUS */
+
+  .carbon-mobile-status {
+    width: 8px;
+    height: 8px;
+    margin: 0 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #70e5b4;
+    box-shadow: 0 0 12px rgba(112, 229, 180, 0.7);
+    animation: carbonMobilePulse 2.5s infinite;
+  }
+
+  /* DARK BACKGROUND OVERLAY */
+
+  .carbon-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(5, 15, 23, 0.58);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    animation: carbonOverlayAppear 0.25s ease both;
+    touch-action: none;
+  }
+
+  /* SLIDING SIDEBAR */
+
+  .app-layout > .app-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+
+    width: min(285px, 86vw) !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+
+    padding: 22px 16px !important;
+    padding-top: max(22px, env(safe-area-inset-top)) !important;
+    padding-bottom: max(22px, env(safe-area-inset-bottom)) !important;
+
+    margin: 0 !important;
+    background: #101d2b;
+    box-sizing: border-box;
+
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
+
+    z-index: 9999;
+
+    transform: translateX(-105%);
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.32s;
+
+    box-shadow: 15px 0 45px rgba(0, 0, 0, 0.18);
+  }
+
+  .app-layout > .app-sidebar.carbon-sidebar-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* CLOSE BUTTON */
+
+  .carbon-sidebar-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 23px;
+    right: 13px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #d4e3df;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .carbon-sidebar-close:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  /* SIDEBAR BRAND */
+
+  .app-sidebar .sidebar-brand {
+    padding: 5px 32px 22px 4px !important;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .app-sidebar .sidebar-brand h2 {
+    font-size: 18px;
+  }
+
+  .app-sidebar .sidebar-brand small {
+    font-size: 8px;
+    letter-spacing: 1.4px;
+  }
+
+  /* VERTICAL NAVIGATION */
+
+  .app-sidebar .sidebar-menu {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: none !important;
+    gap: 6px;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .app-sidebar .sidebar-label {
+    font-size: 10px;
+    margin: 12px 0;
+  }
+
+  .app-sidebar .sidebar-item {
+    display: flex !important;
+    align-items: center;
+    width: 100% !important;
+    min-height: 46px;
+    padding: 12px 13px;
+    gap: 12px;
+    border-radius: 10px;
+  }
+
+  .app-sidebar .sidebar-item-text {
+    font-size: 13px !important;
+    line-height: 1.4;
+  }
+
+  .app-sidebar .sidebar-item-icon {
+    width: 23px;
+    min-width: 23px;
+    height: 23px;
+  }
+
+  .app-sidebar .sidebar-item-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .app-sidebar .sidebar-item:hover {
+    transform: none;
+  }
+
+  .app-sidebar .admin-section-label {
+    margin-top: 25px;
+  }
+
+  /* SIDEBAR BOTTOM */
+
+  .app-sidebar .sidebar-bottom {
+    margin-top: auto !important;
+    padding-top: 25px !important;
+    flex-shrink: 0;
+  }
+
+  .app-sidebar .sidebar-tip {
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .app-sidebar .sidebar-tip p {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .app-sidebar .logout-btn {
+    min-height: 45px;
+    font-size: 13px;
+  }
+
+  /* LANGUAGE SWITCHER */
+
+  .app-content .app-language-bar {
+    padding: 12px 16px 0 !important;
+    justify-content: flex-end;
+    z-index: 50;
+  }
+
+  .carbon-mobile-toggle:focus-visible,
+  .carbon-sidebar-close:focus-visible {
+    outline: 2px solid #70e5b4;
+    outline-offset: 3px;
+  }
+}
+
+/* ==========================================
+   SMALL MOBILE DEVICES
+========================================== */
+
+@media (max-width: 380px) {
+
+  .carbon-mobile-header {
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 8px;
+  }
+
+  .carbon-mobile-brand h2 {
+    font-size: 17px;
+  }
+
+  .carbon-mobile-brand small {
+    font-size: 7px;
+  }
+
+  .carbon-mobile-leaf {
+    width: 32px;
+    height: 32px;
+  }
+
+  .app-layout > .app-sidebar {
+    width: min(270px, 88vw) !important;
+  }
+
+  .app-sidebar .sidebar-item-text {
+    font-size: 12px !important;
+  }
+}
+
+/* ==========================================
+   ANIMATIONS
+========================================== */
+
+@keyframes carbonOverlayAppear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes carbonMobilePulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(112, 229, 180, 0.5);
+  }
+
+  50% {
+    opacity: 0.65;
+    box-shadow: 0 0 17px rgba(112, 229, 180, 0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .carbon-mobile-status,
+  .carbon-sidebar-overlay {
+    animation: none;
+  }
+
+  .app-layout > .app-sidebar,
+  .carbon-mobile-toggle,
+  .carbon-sidebar-close {
+    transition: none;
+  }
+}

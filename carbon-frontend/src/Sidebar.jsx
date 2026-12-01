@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -15,7 +15,11 @@ import {
   Leaf,
   Globe2,
   LogOut,
-  Trophy
+  Trophy,
+  Menu,
+  X,
+  Headphones,
+  MessagesSquare
 } from "lucide-react";
 
 import "./Sidebar.css";
@@ -27,6 +31,50 @@ function Sidebar({
 }) {
 
   const { t } = useTranslation();
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [currentPage]);
+
+  useEffect(() => {
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth > 750) {
+        setMobileOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("resize", handleResize);
+    };
+
+  }, []);
+
+  useEffect(() => {
+
+    if (!mobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+
+  }, [mobileOpen]);
 
   const getUserRole = () => {
 
@@ -78,14 +126,14 @@ function Sidebar({
       console.error("Unable to read JWT role:", error);
 
       return "USER";
+
     }
+
   };
 
   const userRole = getUserRole();
 
   const isAdmin = userRole === "ADMIN";
-
-  // NORMAL USER MENU
 
   const menu = [
 
@@ -139,11 +187,17 @@ function Sidebar({
       id: "profile",
       icon: UserRound,
       label: t("profile")
+    },
+
+    {
+      id: "support",
+      icon: Headphones,
+      label: t("support", {
+        defaultValue: "Support"
+      })
     }
 
   ];
-
-  // ADMIN MENU
 
   const adminMenu = [
 
@@ -183,11 +237,29 @@ function Sidebar({
       id: "admin-factors",
       icon: Settings2,
       label: t("emissionFactors")
+    },
+
+    {
+      id: "admin-support",
+      icon: MessagesSquare,
+      label: t("supportManagement", {
+        defaultValue: "Support Management"
+      })
     }
 
   ];
 
-  const renderMenuItem = item => {
+  const handleNavigation = (page) => {
+    setMobileOpen(false);
+    setCurrentPage(page);
+  };
+
+  const handleLogout = () => {
+    setMobileOpen(false);
+    onLogout();
+  };
+
+  const renderMenuItem = (item) => {
 
     const Icon = item.icon;
 
@@ -201,7 +273,10 @@ function Sidebar({
             ? "sidebar-item active"
             : "sidebar-item"
         }
-        onClick={() => setCurrentPage(item.id)}
+        aria-current={
+          currentPage === item.id ? "page" : undefined
+        }
+        onClick={() => handleNavigation(item.id)}
       >
 
         <span className="sidebar-item-icon">
@@ -213,89 +288,148 @@ function Sidebar({
         </span>
 
       </button>
+
     );
+
   };
 
   return (
 
-    <aside className="app-sidebar">
+    <>
 
-      {/* BRAND */}
-
-      <div className="sidebar-brand">
-
-        <span className="brand-icon">
-          <Leaf size={23} strokeWidth={2} />
-        </span>
-
-        <div>
-
-          <h2>CarbonDown</h2>
-
-          <small>{t("liveGreener")}</small>
-
-        </div>
-
-      </div>
-
-      {/* USER MENU */}
-
-      <p className="sidebar-label">
-        {t("workspace")}
-      </p>
-
-      <nav className="sidebar-menu">
-        {menu.map(renderMenuItem)}
-      </nav>
-
-      {/* ADMIN MENU */}
-
-      {isAdmin && (
-
-        <>
-
-          <p className="sidebar-label admin-section-label">
-            {t("adminPanel")}
-          </p>
-
-          <nav className="sidebar-menu">
-            {adminMenu.map(renderMenuItem)}
-          </nav>
-
-        </>
-
-      )}
-
-      {/* BOTTOM */}
-
-      <div className="sidebar-bottom">
-
-        <div className="sidebar-tip">
-
-          <span className="sidebar-tip-icon">
-            <Globe2 size={22} strokeWidth={1.8} />
-          </span>
-
-          <p>{t("tip")}</p>
-
-        </div>
+      <header className="carbon-mobile-header">
 
         <button
           type="button"
-          className="logout-btn"
-          onClick={onLogout}
+          className="carbon-mobile-toggle"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          aria-label={t("openMenu", {
+            defaultValue: "Open menu"
+          })}
+          aria-expanded={mobileOpen}
+          aria-controls="carbon-sidebar"
         >
 
-          <LogOut size={18} strokeWidth={1.9} />
-
-          <span>{t("logout")}</span>
+          <Menu size={25} strokeWidth={1.9} />
 
         </button>
 
-      </div>
+        <div className="carbon-mobile-brand">
 
-    </aside>
+          <span className="carbon-mobile-leaf">
+            <Leaf size={22} strokeWidth={2} />
+          </span>
+
+          <div>
+            <h2>CarbonDown</h2>
+            <small>{t("liveGreener")}</small>
+          </div>
+
+        </div>
+
+        <span className="carbon-mobile-status" />
+
+      </header>
+
+      {mobileOpen && (
+
+        <div
+          className="carbon-sidebar-overlay"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+
+      )}
+
+      <aside
+        id="carbon-sidebar"
+        className={`app-sidebar ${
+          mobileOpen ? "carbon-sidebar-open" : ""
+        }`}
+      >
+
+        <button
+          type="button"
+          className="carbon-sidebar-close"
+          onClick={() => setMobileOpen(false)}
+          aria-label={t("closeMenu", {
+            defaultValue: "Close menu"
+          })}
+        >
+
+          <X size={21} strokeWidth={2} />
+
+        </button>
+
+        <div className="sidebar-brand">
+
+          <span className="brand-icon">
+            <Leaf size={23} strokeWidth={2} />
+          </span>
+
+          <div>
+            <h2>CarbonDown</h2>
+            <small>{t("liveGreener")}</small>
+          </div>
+
+        </div>
+
+        <p className="sidebar-label">
+          {t("workspace")}
+        </p>
+
+        <nav className="sidebar-menu">
+          {menu.map(renderMenuItem)}
+        </nav>
+
+        {isAdmin && (
+
+          <>
+
+            <p className="sidebar-label admin-section-label">
+              {t("adminPanel")}
+            </p>
+
+            <nav className="sidebar-menu">
+              {adminMenu.map(renderMenuItem)}
+            </nav>
+
+          </>
+
+        )}
+
+        <div className="sidebar-bottom">
+
+          <div className="sidebar-tip">
+
+            <span className="sidebar-tip-icon">
+              <Globe2 size={22} strokeWidth={1.8} />
+            </span>
+
+            <p>{t("tip")}</p>
+
+          </div>
+
+          <button
+            type="button"
+            className="logout-btn"
+            onClick={handleLogout}
+          >
+
+            <LogOut size={18} strokeWidth={1.9} />
+
+            <span>{t("logout")}</span>
+
+          </button>
+
+        </div>
+
+      </aside>
+
+    </>
+
   );
+
 }
 
 export default Sidebar;
