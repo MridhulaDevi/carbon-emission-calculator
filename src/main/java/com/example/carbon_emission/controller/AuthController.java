@@ -3,12 +3,19 @@ package com.example.carbon_emission.controller;
 import com.example.carbon_emission.dto.LoginRequest;
 import com.example.carbon_emission.dto.RegisterRequest;
 import com.example.carbon_emission.dto.GoogleLoginRequest;
+import com.example.carbon_emission.dto.OrganizationRegisterRequest;
+import com.example.carbon_emission.dto.ChangePasswordRequest;
+
 import com.example.carbon_emission.service.AuthService;
+import com.example.carbon_emission.service.OrganizationService;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -16,14 +23,15 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final OrganizationService organizationService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(
+            AuthService authService,
+            OrganizationService organizationService) {
+
         this.authService = authService;
+        this.organizationService = organizationService;
     }
-
-    // =========================
-    // REGISTER
-    // =========================
 
     @PostMapping("/register")
     public ResponseEntity<?> register(
@@ -39,15 +47,38 @@ public class AuthController {
 
         } catch (RuntimeException e) {
 
-            return ResponseEntity
-                    .badRequest()
+            return ResponseEntity.badRequest()
                     .body(e.getMessage());
         }
     }
 
-    // =========================
-    // LOGIN
-    // =========================
+    @PostMapping("/organization/register")
+    public ResponseEntity<?> registerOrganization(
+            @Valid @RequestBody
+            OrganizationRegisterRequest request) {
+
+        try {
+
+            organizationService.registerOrganization(request);
+
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message",
+                            "Organization registered successfully. "
+                            + "Please sign in."
+                    )
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of(
+                            "message",
+                            "Unable to register organization. "
+                            + "Check the supplied details."
+                    ));
+        }
+    }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(
@@ -61,15 +92,10 @@ public class AuthController {
 
         } catch (RuntimeException e) {
 
-            return ResponseEntity
-                    .badRequest()
+            return ResponseEntity.badRequest()
                     .body(e.getMessage());
         }
     }
-
-    // =========================
-    // GOOGLE LOGIN
-    // =========================
 
     @PostMapping("/google")
     public ResponseEntity<?> googleLogin(
@@ -85,9 +111,35 @@ public class AuthController {
 
         } catch (RuntimeException e) {
 
-            return ResponseEntity
-                    .badRequest()
+            return ResponseEntity.badRequest()
                     .body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/change-temporary-password")
+    public ResponseEntity<?> changeTemporaryPassword(
+            Principal principal,
+            @Valid @RequestBody ChangePasswordRequest request) {
+
+        try {
+
+            authService.changeTemporaryPassword(
+                    principal.getName(),
+                    request
+            );
+
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message",
+                            "Password changed successfully. "
+                            + "Please sign in again."
+                    )
+            );
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", e.getMessage()));
         }
     }
 }

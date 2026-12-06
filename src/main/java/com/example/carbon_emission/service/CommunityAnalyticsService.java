@@ -7,6 +7,7 @@ import com.example.carbon_emission.repository.UserRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -36,10 +37,6 @@ public class CommunityAnalyticsService {
         this.userRepository = userRepository;
     }
 
-    // ==========================================
-    // MAIN COMMUNITY ANALYTICS
-    // ==========================================
-
     @Transactional(readOnly = true)
     public Map<String, Object> getCommunityAnalytics(
             String email,
@@ -52,8 +49,7 @@ public class CommunityAnalyticsService {
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "User not found"
-                        )
-                );
+                        ));
 
         Long currentUserId = currentUser.getId();
 
@@ -66,7 +62,6 @@ public class CommunityAnalyticsService {
                 : category.trim().toLowerCase(Locale.ROOT);
 
         if (!List.of("day", "month", "all").contains(filter)) {
-
             throw new IllegalArgumentException(
                     "Invalid date filter"
             );
@@ -113,13 +108,18 @@ public class CommunityAnalyticsService {
         final YearMonth targetMonth = selectedMonth;
 
         // ==========================================
-        // FETCH ACTIVITIES
+        // FETCH COMMUNITY-SPECIFIC ACTIVITIES
         // ==========================================
 
         List<ActivityLog> allActivities =
-                activityRepository.findAll()
+                getCommunityActivities(currentUser)
                         .stream()
                         .filter(this::isValidActivity)
+                        .filter(activity ->
+                                activity.getUser().isActive()
+                                && !activity.getUser()
+                                        .isMustChangePassword()
+                        )
                         .collect(Collectors.toList());
 
         // ==========================================
@@ -338,7 +338,6 @@ public class CommunityAnalyticsService {
 
         // ==========================================
         // PEER BENCHMARKING
-        // EXCLUDE CURRENT USER
         // ==========================================
 
         List<Double> peerEmissions =
@@ -751,6 +750,47 @@ public class CommunityAnalyticsService {
     }
 
     // ==========================================
+    // COMMUNITY ISOLATION
+    // ==========================================
+
+    private List<ActivityLog> getCommunityActivities(
+            User currentUser) {
+
+        if (!currentUser.isActive()
+                || currentUser.isMustChangePassword()) {
+
+            throw new AccessDeniedException(
+                    "Access denied"
+            );
+        }
+
+        String role = currentUser.getRole();
+
+        if ("USER".equals(role)
+                && currentUser.getOrganization() == null) {
+
+            return activityRepository
+                    .findByUser_OrganizationIsNullAndUser_Role(
+                            "USER"
+                    );
+        }
+
+        if ("EMPLOYEE".equals(role)
+                && currentUser.getOrganization() != null) {
+
+            return activityRepository
+                    .findByUser_Organization_IdAndUser_Role(
+                            currentUser.getOrganization().getId(),
+                            "EMPLOYEE"
+                    );
+        }
+
+        throw new AccessDeniedException(
+                "Community access is unavailable"
+        );
+    }
+
+    // ==========================================
     // VALIDATE ACTIVITY
     // ==========================================
 
@@ -844,7 +884,8 @@ public class CommunityAnalyticsService {
     // FORMAT ACTIVITY NAME
     // ==========================================
 
-    private String formatActivityName(String activityType) {
+    private String formatActivityName(
+            String activityType) {
 
         if (activityType == null
                 || activityType.isBlank()) {
@@ -912,7 +953,8 @@ public class CommunityAnalyticsService {
     // NORMALIZE CATEGORY
     // ==========================================
 
-    private String normalizeCategory(String category) {
+    private String normalizeCategory(
+            String category) {
 
         return category == null
                 ? ""

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 
 import "./App.css";
+import "./Organization.css";
 import "./i18n";
 
 import LandingPage from "./LandingPage";
@@ -27,8 +28,12 @@ import AdminUsers from "./AdminUsers";
 import AdminActivities from "./AdminActivities";
 import AdminEmissionFactors from "./AdminEmissionFactors";
 
-const API = "";
+import OrganizationRegister from "./OrganizationRegister";
+import OrganizationDashboard from "./OrganizationDashboard";
+import OrganizationEmployees from "./OrganizationEmployees";
+import ChangeTemporaryPassword from "./ChangeTemporaryPassword";
 
+const API = "";
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 const emptyLogin = {
@@ -45,17 +50,65 @@ const emptyRegister = {
   age: "",
 };
 
+export function getUserRole(token) {
+  try {
+    const part = token.split(".")[1];
+    const payload = JSON.parse(
+      atob(
+        part.replace(/-/g, "+")
+          .replace(/_/g, "/")
+          .padEnd(Math.ceil(part.length / 4) * 4, "=")
+      )
+    );
+
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      return "";
+    }
+
+    let role = payload.role || payload.authorities || "";
+
+    if (Array.isArray(role)) role = role[0];
+
+    if (typeof role === "object" && role !== null) {
+      role = role.authority || role.role || "";
+    }
+
+    return String(role).toUpperCase().replace(/^ROLE_/, "");
+  } catch {
+    return "";
+  }
+}
+
+function getHomePage(token) {
+  const role = getUserRole(token);
+
+  if (role === "ORG_HEAD") return "org-dashboard";
+  if (role === "PASSWORD_CHANGE_REQUIRED") return "change-password";
+  if (role === "ADMIN") return "admin";
+
+  return "dashboard";
+}
+
 function App() {
   const { t } = useTranslation();
 
-  const [token, setToken] = useState(
-    localStorage.getItem("token") || ""
-  );
+  const [token, setToken] = useState(() => {
+    const saved = localStorage.getItem("token") || "";
 
-  const [page, setPage] = useState(
-    localStorage.getItem("token") ? "dashboard" : "landing"
-  );
+    if (!getUserRole(saved)) {
+      localStorage.removeItem("token");
+      return "";
+    }
 
+    return saved;
+  });
+
+  const [page, setPage] = useState(() => {
+    const saved = localStorage.getItem("token") || "";
+    return getUserRole(saved) ? getHomePage(saved) : "landing";
+  });
+
+  const [loginType, setLoginType] = useState("individual");
   const [loginData, setLoginData] = useState(emptyLogin);
   const [registerData, setRegisterData] = useState(emptyRegister);
 
@@ -63,6 +116,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const role = getUserRole(token);
 
   const navigate = (nextPage) => {
     setPage(nextPage);
@@ -74,13 +129,43 @@ function App() {
     window.scrollTo(0, 0);
   }, [page]);
 
-  // ================================
-  // LOGIN
-  // ================================
+  const readMessage = async (response) => {
+    const text = await response.text();
+
+    try {
+      const data = JSON.parse(text);
+      return data.message || data.error || text;
+    } catch {
+      return text;
+    }
+  };
+
+  const acceptToken = (receivedToken) => {
+    const cleanToken = receivedToken.trim();
+    const receivedRole = getUserRole(cleanToken);
+
+    if (![
+      "USER",
+      "EMPLOYEE",
+      "ADMIN",
+      "ORG_HEAD",
+      "PASSWORD_CHANGE_REQUIRED"
+    ].includes(receivedRole)) {
+      throw new Error("Invalid authentication token.");
+    }
+
+    localStorage.setItem("token", cleanToken);
+
+    setToken(cleanToken);
+    setLoginData(emptyLogin);
+    setRegisterData(emptyRegister);
+    setShowPassword(false);
+
+    navigate(getHomePage(cleanToken));
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
-
     setLoading(true);
     setMessage("");
 
@@ -90,52 +175,35 @@ function App() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(loginData),
+        body: JSON.stringify({
+          ...loginData,
+          loginType,
+        }),
       });
 
-      const data = await response.text();
-
       if (!response.ok) {
-        setMessage(data || "Invalid email or password.");
+        setMessage(
+          await readMessage(response) || "Invalid email or password."
+        );
         return;
       }
 
-      const receivedToken = data.trim();
-
-      if (!receivedToken) {
-        setMessage("Login failed: no token received.");
-        return;
-      }
-
-      localStorage.setItem("token", receivedToken);
-
-      setToken(receivedToken);
-      setLoginData(emptyLogin);
-      setShowPassword(false);
-
-      navigate("dashboard");
+      acceptToken(await response.text());
 
     } catch (error) {
-      console.error("Login error:", error);
-      setMessage("Cannot connect to server.");
-
+      setMessage(error.message || "Cannot connect to server.");
     } finally {
       setLoading(false);
     }
   };
 
-  // ================================
-  // GOOGLE AUTHENTICATION
-  // ================================
-
   const handleGoogleLogin = async (credentialResponse) => {
-
     if (loading) return;
 
     const credential = credentialResponse?.credential;
 
     if (!credential) {
-      setMessage("Google authentication failed. Please try again.");
+      setMessage("Google authentication failed.");
       return;
     }
 
@@ -143,72 +211,33 @@ function App() {
     setMessage("");
 
     try {
-
       const response = await fetch(`${API}/api/auth/google`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          credential: credential,
-        }),
+        body: JSON.stringify({ credential }),
       });
 
-      const data = await response.text();
-
       if (!response.ok) {
-        setMessage(data || "Google sign-in failed.");
+        setMessage(await readMessage(response));
         return;
       }
 
-      const receivedToken = data.trim();
-
-      if (!receivedToken) {
-        setMessage("Google sign-in failed: no token received.");
-        return;
-      }
-
-      localStorage.setItem("token", receivedToken);
-
-      setToken(receivedToken);
-      setLoginData(emptyLogin);
-      setRegisterData(emptyRegister);
-      setShowPassword(false);
-
-      navigate("dashboard");
+      acceptToken(await response.text());
 
     } catch (error) {
-
-      console.error("Google authentication error:", error);
-
-      setMessage(
-        "Cannot connect to server. Please try again."
-      );
-
+      setMessage(error.message || "Google sign-in failed.");
     } finally {
-
       setLoading(false);
-
     }
   };
-
-  const handleGoogleError = () => {
-    setMessage("Google sign-in was unsuccessful. Please try again.");
-  };
-
-  // ================================
-  // GOOGLE SIGN-IN BUTTON
-  // ================================
 
   const renderGoogleLogin = () => {
-
-    if (!GOOGLE_CLIENT_ID) {
-      return null;
-    }
+    if (!GOOGLE_CLIENT_ID) return null;
 
     return (
       <div className="carbon-google-auth">
-
         <div className="carbon-google-divider">
           <span>
             {t("orContinueWith", {
@@ -222,12 +251,12 @@ function App() {
             loading ? "carbon-google-disabled" : ""
           }`}
         >
-
           <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-
             <GoogleLogin
               onSuccess={handleGoogleLogin}
-              onError={handleGoogleError}
+              onError={() =>
+                setMessage("Google sign-in was unsuccessful.")
+              }
               theme="outline"
               size="large"
               shape="rectangular"
@@ -236,9 +265,7 @@ function App() {
               width="280"
               useOneTap={false}
             />
-
           </GoogleOAuthProvider>
-
         </div>
 
         <p className="carbon-google-caption">
@@ -246,14 +273,9 @@ function App() {
             defaultValue: "Secure authentication with your Google account",
           })}
         </p>
-
       </div>
     );
   };
-
-  // ================================
-  // REGISTER
-  // ================================
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -272,47 +294,36 @@ function App() {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        `${API}/api/auth/register`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            name: registerData.name,
-            email: registerData.email,
-            password: registerData.password,
-            gender: registerData.gender,
-            age: Number(registerData.age),
-          }),
-        }
-      );
-
-      const data = await response.text();
+      const response = await fetch(`${API}/api/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: registerData.name,
+          email: registerData.email,
+          password: registerData.password,
+          gender: registerData.gender,
+          age: Number(registerData.age),
+        }),
+      });
 
       if (!response.ok) {
-        setMessage(data || "Registration failed.");
+        setMessage(await readMessage(response));
         return;
       }
 
       setRegisterData(emptyRegister);
+      setLoginType("individual");
       navigate("login");
-
       setMessage("Registration successful. Please sign in.");
 
-    } catch (error) {
-      console.error("Registration error:", error);
+    } catch {
       setMessage("Cannot connect to server.");
-
     } finally {
       setLoading(false);
     }
   };
-
-  // ================================
-  // LOGOUT
-  // ================================
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -321,34 +332,59 @@ function App() {
     setToken("");
     setLoginData(emptyLogin);
     setShowPassword(false);
-    setMessage("");
+    setLoginType("individual");
 
     navigate("landing");
   };
 
-  // ================================
-  // LANDING PAGE
-  // ================================
+  const passwordChanged = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
 
-  if (page === "landing" && !token) {
+    setToken("");
+    setLoginData(emptyLogin);
+    setLoginType("individual");
+    setShowPassword(false);
+
+    navigate("login");
+    setMessage("Password changed successfully. Sign in with your new password.");
+  };
+
+  const organizationRegistered = () => {
+    setLoginType("organization");
+    navigate("login");
+    setMessage("Organization registered successfully. Please sign in.");
+  };
+
+  const changeLoginType = (type) => {
+    setLoginType(type);
+    setLoginData(emptyLogin);
+    setMessage("");
+    setShowPassword(false);
+  };
+
+  if (!token && page === "organization-register") {
     return (
-      <div className="public-page-wrapper">
-
-        <div className="public-language-switcher"></div>
-
-        <LandingPage
-          onRegister={() => navigate("register")}
-          onSignIn={() => navigate("login")}
-          languageSelector={<LanguageSwitcher />}
-        />
-
-      </div>
+      <OrganizationRegister
+        onBack={() => navigate("register")}
+        onSuccess={organizationRegistered}
+        onSignIn={() => {
+          setLoginType("organization");
+          navigate("login");
+        }}
+      />
     );
   }
 
-  // ================================
-  // FORGOT PASSWORD PAGE
-  // ================================
+  if (token && role === "PASSWORD_CHANGE_REQUIRED") {
+    return (
+      <ChangeTemporaryPassword
+        token={token}
+        onSuccess={passwordChanged}
+        onLogout={logout}
+      />
+    );
+  }
 
   if (page === "forgot-password" && !token) {
     return (
@@ -361,10 +397,6 @@ function App() {
       />
     );
   }
-
-  // ================================
-  // LOGIN PAGE
-  // ================================
 
   if (page === "login" && !token) {
     return (
@@ -380,38 +412,42 @@ function App() {
           <div className="visual-content">
 
             <span className="tag">
-              PERSONAL CLIMATE TRACKER
+              {loginType === "organization"
+                ? "CORPORATE SUSTAINABILITY"
+                : "PERSONAL CLIMATE TRACKER"}
             </span>
 
             <h1>
-              Know your
+              {loginType === "organization"
+                ? "Lead the"
+                : "Know your"}
               <br />
-              <span>impact.</span>
+              <span>
+                {loginType === "organization"
+                  ? "change."
+                  : "impact."}
+              </span>
             </h1>
 
             <p>
-              Track everyday choices, understand your
-              carbon footprint and take meaningful
-              steps toward a lighter future.
+              {loginType === "organization"
+                ? "Empower your workforce, measure collective emissions and build a sustainable organization."
+                : "Track everyday choices, understand your carbon footprint and take meaningful steps toward a lighter future."}
             </p>
 
             <div className="visual-stats">
-
               <div>
                 <strong>01</strong>
                 <span>Track</span>
               </div>
-
               <div>
                 <strong>02</strong>
                 <span>Understand</span>
               </div>
-
               <div>
                 <strong>03</strong>
                 <span>Reduce</span>
               </div>
-
             </div>
 
           </div>
@@ -453,6 +489,34 @@ function App() {
             <p className="form-description">
               {t("loginDescription")}
             </p>
+
+            <div className="cd-account-switch">
+
+              <button
+                type="button"
+                disabled={loading}
+                className={loginType === "individual" ? "selected" : ""}
+                onClick={() => changeLoginType("individual")}
+              >
+                Individual
+              </button>
+
+              <button
+                type="button"
+                disabled={loading}
+                className={loginType === "organization" ? "selected" : ""}
+                onClick={() => changeLoginType("organization")}
+              >
+                Organization
+              </button>
+
+            </div>
+
+            <div className="cd-login-note">
+              {loginType === "individual"
+                ? "For individual users and organization employees."
+                : "For registered organization heads and sustainability managers."}
+            </div>
 
             <form onSubmit={handleLogin}>
 
@@ -505,16 +569,11 @@ function App() {
                 required
               />
 
-              {/* FORGOT PASSWORD LINK */}
-
               <button
                 type="button"
                 className="forgot-login-link"
                 disabled={loading}
-                onClick={() => {
-                  setShowPassword(false);
-                  navigate("forgot-password");
-                }}
+                onClick={() => navigate("forgot-password")}
               >
                 {t("forgotPassword", {
                   defaultValue: "Forgot password?",
@@ -527,15 +586,12 @@ function App() {
                 disabled={loading}
               >
                 {loading ? t("signingIn") : t("signIn")}
-
                 {!loading && <span>→</span>}
               </button>
 
             </form>
 
-            {/* GOOGLE SIGN-IN */}
-
-            {renderGoogleLogin()}
+            {loginType === "individual" && renderGoogleLogin()}
 
             {message && (
               <div className="auth-message">
@@ -550,9 +606,17 @@ function App() {
             <button
               type="button"
               className="outline-button"
-              onClick={() => navigate("register")}
+              onClick={() =>
+                navigate(
+                  loginType === "organization"
+                    ? "organization-register"
+                    : "register"
+                )
+              }
             >
-              {t("register")}
+              {loginType === "organization"
+                ? "Register organization"
+                : t("register")}
               <span>→</span>
             </button>
 
@@ -563,10 +627,6 @@ function App() {
       </div>
     );
   }
-
-  // ================================
-  // REGISTER PAGE
-  // ================================
 
   if (page === "register" && !token) {
     return (
@@ -580,7 +640,6 @@ function App() {
           </div>
 
           <div>
-
             <span className="tag">
               {t("startJourney")}
             </span>
@@ -592,11 +651,9 @@ function App() {
             </h1>
 
             <p>
-              Create your personal CarbonDown account
-              and start understanding your everyday
-              environmental impact.
+              Create your personal CarbonDown account and start
+              understanding your everyday environmental impact.
             </p>
-
           </div>
 
         </div>
@@ -626,6 +683,21 @@ function App() {
             <p className="form-description">
               {t("registerDescription")}
             </p>
+
+            <div className="cd-account-switch">
+
+              <button type="button" className="selected">
+                Individual
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate("organization-register")}
+              >
+                Organization
+              </button>
+
+            </div>
 
             <form onSubmit={handleRegister}>
 
@@ -694,7 +766,6 @@ function App() {
               <input
                 id="register-confirm"
                 type="password"
-                placeholder={t("confirmPassword")}
                 value={registerData.confirmPassword}
                 onChange={(e) =>
                   setRegisterData({
@@ -710,7 +781,6 @@ function App() {
               <div className="two-column">
 
                 <div>
-
                   <label htmlFor="register-gender">
                     {t("gender")}
                   </label>
@@ -726,28 +796,14 @@ function App() {
                     }
                     required
                   >
-                    <option value="">
-                      {t("select")}
-                    </option>
-
-                    <option value="Female">
-                      {t("female")}
-                    </option>
-
-                    <option value="Male">
-                      {t("male")}
-                    </option>
-
-                    <option value="Other">
-                      {t("other")}
-                    </option>
-
+                    <option value="">{t("select")}</option>
+                    <option value="Female">{t("female")}</option>
+                    <option value="Male">{t("male")}</option>
+                    <option value="Other">{t("other")}</option>
                   </select>
-
                 </div>
 
                 <div>
-
                   <label htmlFor="register-age">
                     {t("age")}
                   </label>
@@ -757,7 +813,6 @@ function App() {
                     type="number"
                     min="1"
                     max="120"
-                    placeholder={t("age")}
                     value={registerData.age}
                     onChange={(e) =>
                       setRegisterData({
@@ -767,7 +822,6 @@ function App() {
                     }
                     required
                   />
-
                 </div>
 
               </div>
@@ -778,13 +832,10 @@ function App() {
                 disabled={loading}
               >
                 {loading ? t("creating") : t("register")}
-
                 {!loading && <span>→</span>}
               </button>
 
             </form>
-
-            {/* GOOGLE REGISTRATION */}
 
             {renderGoogleLogin()}
 
@@ -800,11 +851,13 @@ function App() {
               <button
                 type="button"
                 className="back-link"
-                onClick={() => navigate("login")}
+                onClick={() => {
+                  setLoginType("individual");
+                  navigate("login");
+                }}
               >
                 {t("signIn")} →
               </button>
-
             </p>
 
           </div>
@@ -815,14 +868,9 @@ function App() {
     );
   }
 
-  // ================================
-  // PROTECT APPLICATION PAGES
-  // ================================
-
   if (!token) {
     return (
       <div className="public-page-wrapper">
-
         <div className="public-language-switcher"></div>
 
         <LandingPage
@@ -830,22 +878,60 @@ function App() {
           onSignIn={() => navigate("login")}
           languageSelector={<LanguageSwitcher />}
         />
-
       </div>
     );
   }
 
-  // ================================
-  // MAIN APPLICATION
-  // ================================
+  const individualPages = [
+    "dashboard",
+    "analytics",
+    "leaderboard",
+    "activities",
+    "goals",
+    "recommendations",
+    "badges",
+    "profile",
+    "support",
+  ];
+
+  const adminPages = [
+    "admin",
+    "admin-analytics",
+    "admin-users",
+    "admin-activities",
+    "adminBadges",
+    "admin-factors",
+    "admin-support",
+  ];
+
+  const organizationPages = [
+    "org-dashboard",
+    "org-employees",
+    "org-analytics",
+    "org-reports",
+    "org-profile",
+    "support",
+  ];
+
+  const allowedPages =
+    role === "ORG_HEAD"
+      ? organizationPages
+      : role === "ADMIN"
+        ? [...individualPages, ...adminPages]
+        : individualPages;
+
+  const activePage = allowedPages.includes(page)
+    ? page
+    : getHomePage(token);
 
   return (
     <div className="app-layout">
 
       <Sidebar
-        currentPage={page}
+        currentPage={activePage}
         setCurrentPage={navigate}
         onLogout={logout}
+        userRole={role}
       />
 
       <main className="app-content">
@@ -854,29 +940,30 @@ function App() {
           <LanguageSwitcher />
         </div>
 
-        {page === "dashboard" && (
+        {activePage === "dashboard" && (
           <Dashboard
             key={refreshKey}
             token={token}
-            setPage={setPage}
+            setPage={navigate}
           />
         )}
 
-        {page === "analytics" && (
+        {activePage === "analytics" && (
           <Analytics
             token={token}
             refreshKey={refreshKey}
-            setPage={setPage}
+            setPage={navigate}
           />
         )}
-        {page === "leaderboard" && (
-  <Leaderboard
-    token={token}
-    refreshKey={refreshKey}
-  />
-)}
 
-        {page === "activities" && (
+        {activePage === "leaderboard" && (
+          <Leaderboard
+            token={token}
+            refreshKey={refreshKey}
+          />
+        )}
+
+        {activePage === "activities" && (
           <Activities
             token={token}
             onActivityChanged={() =>
@@ -885,53 +972,69 @@ function App() {
           />
         )}
 
-        {page === "goals" && (
-          <Goals token={token} />
-        )}
+        {activePage === "goals" && <Goals token={token} />}
 
-        {page === "recommendations" && (
+        {activePage === "recommendations" && (
           <Recommendations token={token} />
         )}
 
-        {page === "badges" && (
-          <Badges token={token} />
-        )}
+        {activePage === "badges" && <Badges token={token} />}
 
-        {page === "profile" && (
+        {activePage === "profile" && (
           <Profile
             token={token}
             onBack={() => navigate("dashboard")}
           />
         )}
-        {page === "support" && (
+
+        {activePage === "support" && (
           <Support token={token} />
         )}
 
-        {page === "admin" && (
+        {activePage === "admin" && (
           <AdminDashboard setPage={navigate} />
         )}
 
-        {page === "admin-analytics" && (
-          <AdminAnalytics setPage={setPage} />
+        {activePage === "admin-analytics" && (
+          <AdminAnalytics setPage={navigate} />
         )}
 
-        {page === "admin-users" && (
+        {activePage === "admin-users" && (
           <AdminUsers setPage={navigate} />
         )}
 
-        {page === "admin-activities" && (
+        {activePage === "admin-activities" && (
           <AdminActivities setPage={navigate} />
         )}
 
-        {page === "adminBadges" && (
+        {activePage === "adminBadges" && (
           <AdminBadges setPage={navigate} />
         )}
 
-        {page === "admin-factors" && (
+        {activePage === "admin-factors" && (
           <AdminEmissionFactors setPage={navigate} />
         )}
-        {page === "admin-support" && (
+
+        {activePage === "admin-support" && (
           <AdminSupport token={token} />
+        )}
+
+        {activePage === "org-employees" && (
+          <OrganizationEmployees token={token} />
+        )}
+
+        {[
+          "org-dashboard",
+          "org-analytics",
+          "org-reports",
+          "org-profile",
+        ].includes(activePage) && (
+          <OrganizationDashboard
+            key={activePage}
+            token={token}
+            mode={activePage}
+            setPage={navigate}
+          />
         )}
 
       </main>

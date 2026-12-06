@@ -5,19 +5,14 @@ import com.example.carbon_emission.security.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
 import org.springframework.http.HttpMethod;
-
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -42,7 +37,6 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-
         return new BCryptPasswordEncoder();
     }
 
@@ -69,9 +63,18 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // ============================
+                        // CORS PREFLIGHT
+                        // ============================
+
                         .requestMatchers(
-                                HttpMethod.OPTIONS, "/**"
+                                HttpMethod.OPTIONS,
+                                "/**"
                         ).permitAll()
+
+                        // ============================
+                        // PUBLIC AUTHENTICATION
+                        // ============================
 
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -80,19 +83,73 @@ public class SecurityConfig {
                                 "/api/auth/google",
                                 "/api/auth/forgot-password",
                                 "/api/auth/verify-otp",
-                                "/api/auth/reset-password"
+                                "/api/auth/reset-password",
+                                "/api/auth/organization/register"
                         ).permitAll()
 
+                        // ============================
+                        // MANDATORY PASSWORD CHANGE
+                        // ============================
+
                         .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/emission-factors"
-                        ).authenticated()
+                                HttpMethod.POST,
+                                "/api/auth/change-temporary-password"
+                        ).hasRole("PASSWORD_CHANGE_REQUIRED")
+
+                        // ============================
+                        // PLATFORM ADMIN
+                        // ============================
 
                         .requestMatchers(
                                 "/api/admin/**"
                         ).hasRole("ADMIN")
 
-                        .anyRequest().authenticated()
+                        // ============================
+                        // ORGANIZATION HEAD
+                        // ============================
+
+                        .requestMatchers(
+                                "/api/organization/**"
+                        ).hasRole("ORG_HEAD")
+
+                        // ============================
+                        // SUPPORT TICKETS
+                        // ============================
+
+                        .requestMatchers(
+                                "/api/support",
+                                "/api/support/**"
+                        ).hasAnyRole(
+                                "USER",
+                                "EMPLOYEE",
+                                "ORG_HEAD",
+                                "ADMIN"
+                        )
+
+                        // ============================
+                        // EMISSION FACTORS
+                        // ============================
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/emission-factors",
+                                "/api/emission-factors/**"
+                        ).hasAnyRole(
+                                "USER",
+                                "EMPLOYEE",
+                                "ADMIN",
+                                "ORG_HEAD"
+                        )
+
+                        // ============================
+                        // INDIVIDUAL WORKSPACE
+                        // ============================
+
+                        .anyRequest().hasAnyRole(
+                                "USER",
+                                "EMPLOYEE",
+                                "ADMIN"
+                        )
                 )
 
                 .addFilterBefore(
@@ -102,6 +159,10 @@ public class SecurityConfig {
 
         return http.build();
     }
+
+    // ============================
+    // CORS CONFIGURATION
+    // ============================
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -148,7 +209,8 @@ public class SecurityConfig {
                 new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration(
-                "/**", configuration
+                "/**",
+                configuration
         );
 
         return source;

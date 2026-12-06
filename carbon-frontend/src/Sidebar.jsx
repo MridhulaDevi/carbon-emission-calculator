@@ -19,7 +19,9 @@ import {
   Menu,
   X,
   Headphones,
-  MessagesSquare
+  MessagesSquare,
+  Building2,
+  FileBarChart,
 } from "lucide-react";
 
 import "./Sidebar.css";
@@ -27,19 +29,22 @@ import "./Sidebar.css";
 function Sidebar({
   currentPage,
   setCurrentPage,
-  onLogout
+  onLogout,
+  userRole = "USER",
 }) {
-
   const { t } = useTranslation();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isAdmin = userRole === "ADMIN";
+  const isOrganization = userRole === "ORG_HEAD";
+  const isEmployee = userRole === "EMPLOYEE";
 
   useEffect(() => {
     setMobileOpen(false);
   }, [currentPage]);
 
   useEffect(() => {
-
     const handleEscape = (event) => {
       if (event.key === "Escape") {
         setMobileOpen(false);
@@ -59,11 +64,9 @@ function Sidebar({
       window.removeEventListener("keydown", handleEscape);
       window.removeEventListener("resize", handleResize);
     };
-
   }, []);
 
   useEffect(() => {
-
     if (!mobileOpen) return;
 
     const previousOverflow = document.body.style.overflow;
@@ -73,180 +76,147 @@ function Sidebar({
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-
   }, [mobileOpen]);
 
-  const getUserRole = () => {
-
-    try {
-
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        return "USER";
-      }
-
-      const parts = token.split(".");
-
-      if (parts.length !== 3) {
-        return "USER";
-      }
-
-      const payload = JSON.parse(
-        atob(
-          parts[1]
-            .replace(/-/g, "+")
-            .replace(/_/g, "/")
-        )
-      );
-
-      let role =
-        payload.role ||
-        payload.authorities ||
-        "USER";
-
-      if (Array.isArray(role)) {
-        role = role[0];
-      }
-
-      if (typeof role === "object" && role !== null) {
-        role = role.authority || role.role || "USER";
-      }
-
-      role = String(role).toUpperCase();
-
-      if (role.startsWith("ROLE_")) {
-        role = role.substring(5);
-      }
-
-      return role;
-
-    } catch (error) {
-
-      console.error("Unable to read JWT role:", error);
-
-      return "USER";
-
-    }
-
-  };
-
-  const userRole = getUserRole();
-
-  const isAdmin = userRole === "ADMIN";
-
   const menu = [
-
     {
       id: "dashboard",
       icon: LayoutDashboard,
-      label: t("dashboard")
+      label: t("dashboard"),
     },
-
     {
       id: "analytics",
       icon: ChartNoAxesCombined,
       label: t("analytics", {
-        defaultValue: "Analytics"
-      })
+        defaultValue: "Analytics",
+      }),
     },
-
     {
       id: "leaderboard",
       icon: Trophy,
       label: t("leaderboard", {
-        defaultValue: "Leaderboard"
-      })
+        defaultValue: "Leaderboard",
+      }),
     },
-
     {
       id: "activities",
       icon: ClipboardList,
-      label: t("activities")
+      label: t("activities"),
     },
-
     {
       id: "goals",
       icon: Target,
-      label: t("goals")
+      label: t("goals"),
     },
-
     {
       id: "recommendations",
       icon: Lightbulb,
-      label: t("recommendations")
+      label: t("recommendations"),
     },
-
     {
       id: "badges",
       icon: Award,
-      label: t("badges")
+      label: t("badges"),
     },
-
     {
       id: "profile",
       icon: UserRound,
-      label: t("profile")
+      label: t("profile"),
     },
-
     {
       id: "support",
       icon: Headphones,
       label: t("support", {
-        defaultValue: "Support"
-      })
-    }
+        defaultValue: "Support",
+      }),
+    },
+  ];
 
+  const organizationMenu = [
+    {
+      id: "org-dashboard",
+      icon: LayoutDashboard,
+      label: t("dashboard", {
+        defaultValue: "Dashboard",
+      }),
+    },
+    {
+      id: "org-employees",
+      icon: UsersRound,
+      label: t("employees", {
+        defaultValue: "Manage Employees",
+      }),
+    },
+    {
+      id: "org-analytics",
+      icon: ChartNoAxesCombined,
+      label: t("analytics", {
+        defaultValue: "Analytics",
+      }),
+    },
+    {
+      id: "org-reports",
+      icon: FileBarChart,
+      label: t("csrReports", {
+        defaultValue: "CSR Reports",
+      }),
+    },
+    {
+      id: "org-profile",
+      icon: Building2,
+      label: t("organizationProfile", {
+        defaultValue: "Organization Profile",
+      }),
+    },
+    {
+      id: "support",
+      icon: Headphones,
+      label: t("support", {
+        defaultValue: "Support",
+      }),
+    },
   ];
 
   const adminMenu = [
-
     {
       id: "admin",
       icon: LayoutDashboard,
-      label: t("adminDashboard")
+      label: t("adminDashboard"),
     },
-
     {
       id: "admin-analytics",
       icon: ChartNoAxesCombined,
       label: t("adminAnalytics", {
-        defaultValue: "Admin Analytics"
-      })
+        defaultValue: "Admin Analytics",
+      }),
     },
-
     {
       id: "admin-users",
       icon: UsersRound,
-      label: t("manageUsers")
+      label: t("manageUsers"),
     },
-
     {
       id: "admin-activities",
       icon: ClipboardList,
-      label: t("manageActivities")
+      label: t("manageActivities"),
     },
-
     {
       id: "adminBadges",
       icon: ShieldCheck,
-      label: t("badgeManagement")
+      label: t("badgeManagement"),
     },
-
     {
       id: "admin-factors",
       icon: Settings2,
-      label: t("emissionFactors")
+      label: t("emissionFactors"),
     },
-
     {
       id: "admin-support",
       icon: MessagesSquare,
       label: t("supportManagement", {
-        defaultValue: "Support Management"
-      })
-    }
-
+        defaultValue: "Support Management",
+      }),
+    },
   ];
 
   const handleNavigation = (page) => {
@@ -260,11 +230,9 @@ function Sidebar({
   };
 
   const renderMenuItem = (item) => {
-
     const Icon = item.icon;
 
     return (
-
       <button
         key={item.id}
         type="button"
@@ -278,7 +246,6 @@ function Sidebar({
         }
         onClick={() => handleNavigation(item.id)}
       >
-
         <span className="sidebar-item-icon">
           <Icon size={19} strokeWidth={1.9} />
         </span>
@@ -286,15 +253,17 @@ function Sidebar({
         <span className="sidebar-item-text">
           {item.label}
         </span>
-
       </button>
-
     );
-
   };
 
-  return (
+  const workspaceName = isOrganization
+    ? "Corporate workspace"
+    : isEmployee
+      ? "Employee workspace"
+      : t("liveGreener");
 
+  return (
     <>
 
       <header className="carbon-mobile-header">
@@ -303,15 +272,11 @@ function Sidebar({
           type="button"
           className="carbon-mobile-toggle"
           onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label={t("openMenu", {
-            defaultValue: "Open menu"
-          })}
+          aria-label="Open menu"
           aria-expanded={mobileOpen}
           aria-controls="carbon-sidebar"
         >
-
           <Menu size={25} strokeWidth={1.9} />
-
         </button>
 
         <div className="carbon-mobile-brand">
@@ -322,7 +287,7 @@ function Sidebar({
 
           <div>
             <h2>CarbonDown</h2>
-            <small>{t("liveGreener")}</small>
+            <small>{workspaceName}</small>
           </div>
 
         </div>
@@ -332,13 +297,11 @@ function Sidebar({
       </header>
 
       {mobileOpen && (
-
         <div
           className="carbon-sidebar-overlay"
           onClick={() => setMobileOpen(false)}
           aria-hidden="true"
         />
-
       )}
 
       <aside
@@ -352,40 +315,45 @@ function Sidebar({
           type="button"
           className="carbon-sidebar-close"
           onClick={() => setMobileOpen(false)}
-          aria-label={t("closeMenu", {
-            defaultValue: "Close menu"
-          })}
+          aria-label="Close menu"
         >
-
           <X size={21} strokeWidth={2} />
-
         </button>
 
         <div className="sidebar-brand">
 
           <span className="brand-icon">
-            <Leaf size={23} strokeWidth={2} />
+            {isOrganization
+              ? <Building2 size={23} />
+              : <Leaf size={23} strokeWidth={2} />}
           </span>
 
           <div>
             <h2>CarbonDown</h2>
-            <small>{t("liveGreener")}</small>
+            <small>{workspaceName}</small>
           </div>
 
         </div>
 
+        {(isOrganization || isEmployee) && (
+          <div className="cd-sidebar-role">
+            {isOrganization ? "ORGANIZATION HEAD" : "EMPLOYEE ACCOUNT"}
+          </div>
+        )}
+
         <p className="sidebar-label">
-          {t("workspace")}
+          {isOrganization
+            ? "ORGANIZATION"
+            : t("workspace")}
         </p>
 
         <nav className="sidebar-menu">
-          {menu.map(renderMenuItem)}
+          {(isOrganization ? organizationMenu : menu)
+            .map(renderMenuItem)}
         </nav>
 
         {isAdmin && (
-
           <>
-
             <p className="sidebar-label admin-section-label">
               {t("adminPanel")}
             </p>
@@ -393,9 +361,7 @@ function Sidebar({
             <nav className="sidebar-menu">
               {adminMenu.map(renderMenuItem)}
             </nav>
-
           </>
-
         )}
 
         <div className="sidebar-bottom">
@@ -406,7 +372,11 @@ function Sidebar({
               <Globe2 size={22} strokeWidth={1.8} />
             </span>
 
-            <p>{t("tip")}</p>
+            <p>
+              {isOrganization
+                ? "Collective action. Measurable impact."
+                : t("tip")}
+            </p>
 
           </div>
 
@@ -415,11 +385,8 @@ function Sidebar({
             className="logout-btn"
             onClick={handleLogout}
           >
-
             <LogOut size={18} strokeWidth={1.9} />
-
             <span>{t("logout")}</span>
-
           </button>
 
         </div>
@@ -427,9 +394,7 @@ function Sidebar({
       </aside>
 
     </>
-
   );
-
 }
 
 export default Sidebar;

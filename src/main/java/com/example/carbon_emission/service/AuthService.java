@@ -2,6 +2,7 @@ package com.example.carbon_emission.service;
 
 import com.example.carbon_emission.dto.LoginRequest;
 import com.example.carbon_emission.dto.RegisterRequest;
+import com.example.carbon_emission.dto.ChangePasswordRequest;
 import com.example.carbon_emission.entity.User;
 import com.example.carbon_emission.repository.UserRepository;
 import com.example.carbon_emission.security.JwtUtil;
@@ -14,7 +15,10 @@ import com.google.api.client.json.gson.GsonFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.UUID;
@@ -38,20 +42,21 @@ public class AuthService {
         this.jwtUtil = jwtUtil;
     }
 
-    // =========================
-    // REGISTER
-    // =========================
-
     public User register(RegisterRequest request) {
 
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String email = request.getEmail()
+                .trim().toLowerCase(Locale.ROOT);
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new RuntimeException("Email already registered");
         }
+
+        validatePasswordLength(request.getPassword());
 
         User user = new User();
 
         user.setName(request.getName());
-        user.setEmail(request.getEmail());
+        user.setEmail(email);
 
         user.setPassword(
                 passwordEncoder.encode(request.getPassword())
@@ -60,26 +65,84 @@ public class AuthService {
         user.setGender(request.getGender());
         user.setAge(request.getAge());
         user.setRole("USER");
+        user.setActive(true);
+        user.setMustChangePassword(false);
 
         return userRepository.save(user);
     }
 
-    // =========================
-    // NORMAL LOGIN
-    // =========================
-
     public String login(LoginRequest request) {
 
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository
+                .findByEmailIgnoreCase(request.getEmail().trim())
                 .orElseThrow(() ->
-                        new RuntimeException("Invalid email or password")
-                );
+                        new RuntimeException(
+                                "Invalid email or password"
+                        ));
+
+        validatePasswordLength(request.getPassword());
 
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword())) {
 
-            throw new RuntimeException("Invalid email or password");
+            throw new RuntimeException(
+                    "Invalid email or password"
+            );
+        }
+
+        if (!user.isActive()) {
+            throw new RuntimeException(
+                    "Your account has been deactivated"
+            );
+        }
+
+        String loginType = request.getLoginType();
+
+        if (loginType == null || loginType.isBlank()) {
+            loginType = "individual";
+        }
+
+        if (!"individual".equalsIgnoreCase(loginType)
+                && !"organization".equalsIgnoreCase(loginType)) {
+
+            throw new RuntimeException("Invalid login type");
+        }
+
+        if ("organization".equalsIgnoreCase(loginType)) {
+
+            if (!"ORG_HEAD".equals(user.getRole())) {
+                throw new RuntimeException(
+                        "Please select Individual login"
+                );
+            }
+
+        } else {
+
+            if ("ORG_HEAD".equals(user.getRole())) {
+                throw new RuntimeException(
+                        "Please select Organization login"
+                );
+            }
+        }
+
+        if (user.isMustChangePassword()) {
+
+            if (user.getTemporaryPasswordExpiry() == null
+                    || !user.getTemporaryPasswordExpiry()
+                    .isAfter(LocalDateTime.now())) {
+
+                throw new RuntimeException(
+                        "Temporary password expired. "
+                        + "Please contact your organization head "
+                        + "for a new invitation."
+                );
+            }
+
+            return jwtUtil.generateToken(
+                    user.getEmail(),
+                    "PASSWORD_CHANGE_REQUIRED"
+            );
         }
 
         return jwtUtil.generateToken(
@@ -88,14 +151,86 @@ public class AuthService {
         );
     }
 
-    // =========================
-    // GOOGLE LOGIN
-    // =========================
+    @Transactional
+    public void changeTemporaryPassword(
+            String email,
+            ChangePasswordRequest request) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new RuntimeException("User not found"));
+
+        if (!user.isActive()) {
+            throw new RuntimeException("Account is inactive");
+        }
+
+        if (!user.isMustChangePassword()) {
+            throw new RuntimeException(
+                    "Temporary password change is not required"
+            );
+        }
+
+        if (user.getTemporaryPasswordExpiry() == null
+                || !user.getTemporaryPasswordExpiry()
+                .isAfter(LocalDateTime.now())) {
+
+            throw new RuntimeException(
+                    "Temporary password has expired"
+            );
+        }
+
+        validatePasswordLength(request.currentPassword());
+        validatePasswordLength(request.newPassword());
+
+        if (!passwordEncoder.matches(
+                request.currentPassword(),
+                user.getPassword())) {
+
+            throw new RuntimeException(
+                    "Current password is incorrect"
+            );
+        }
+
+        if (!request.newPassword().equals(
+                request.confirmPassword())) {
+
+            throw new RuntimeException(
+                    "Passwords do not match"
+            );
+        }
+
+        if (request.newPassword().length() < 8) {
+            throw new RuntimeException(
+                    "Password must contain at least 8 characters"
+            );
+        }
+
+        if (passwordEncoder.matches(
+                request.newPassword(),
+                user.getPassword())) {
+
+            throw new RuntimeException(
+                    "New password must be different "
+                    + "from the temporary password"
+            );
+        }
+
+        user.setPassword(
+                passwordEncoder.encode(request.newPassword())
+        );
+
+        user.setMustChangePassword(false);
+        user.setTemporaryPasswordExpiry(null);
+
+        userRepository.save(user);
+    }
 
     public String googleLogin(String credential) {
 
         if (credential == null || credential.isBlank()) {
-            throw new RuntimeException("Google credential is required");
+            throw new RuntimeException(
+                    "Google credential is required"
+            );
         }
 
         GoogleIdToken idToken;
@@ -114,35 +249,9 @@ public class AuthService {
                     )
                     .build();
 
-            GoogleIdToken parsed = GoogleIdToken.parse(
-                    GsonFactory.getDefaultInstance(),
-                    credential.trim()
-            );
-
-            System.out.println(
-                    "Issuer valid: " +
-                    parsed.verifyIssuer(verifier.getIssuers())
-            );
-
-            System.out.println(
-                    "Audience valid: " +
-                    parsed.verifyAudience(verifier.getAudience())
-            );
-
-            System.out.println(
-                    "Time valid: " +
-                    parsed.verifyTime(System.currentTimeMillis(), 300)
-            );
-
             idToken = verifier.verify(credential.trim());
 
-            System.out.println(
-                    "Final verification: " + (idToken != null)
-            );
-
         } catch (Exception e) {
-
-            e.printStackTrace();
 
             throw new RuntimeException(
                     "Unable to verify Google credentials"
@@ -150,19 +259,25 @@ public class AuthService {
         }
 
         if (idToken == null) {
-            throw new RuntimeException("Invalid Google credential");
+            throw new RuntimeException(
+                    "Invalid Google credential"
+            );
         }
 
         GoogleIdToken.Payload payload = idToken.getPayload();
 
         if (!Boolean.TRUE.equals(payload.getEmailVerified())) {
-            throw new RuntimeException("Google email is not verified");
+            throw new RuntimeException(
+                    "Google email is not verified"
+            );
         }
 
         String email = payload.getEmail();
 
         if (email == null || email.isBlank()) {
-            throw new RuntimeException("Google email is unavailable");
+            throw new RuntimeException(
+                    "Google email is unavailable"
+            );
         }
 
         email = email.trim().toLowerCase(Locale.ROOT);
@@ -171,19 +286,17 @@ public class AuthService {
         String hostedDomain = (String) payload.get("hd");
 
         if (!email.endsWith("@gmail.com")
-                && (hostedDomain == null || hostedDomain.isBlank())) {
+                && (hostedDomain == null
+                || hostedDomain.isBlank())) {
 
             throw new RuntimeException(
                     "Please use a Gmail or Google Workspace account"
             );
         }
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository
+                .findByEmailIgnoreCase(email)
                 .orElse(null);
-
-        // =========================
-        // NEW GOOGLE USER
-        // =========================
 
         if (user == null) {
 
@@ -206,13 +319,23 @@ public class AuthService {
             user.setGender(null);
             user.setAge(null);
             user.setRole("USER");
+            user.setActive(true);
+            user.setMustChangePassword(false);
 
             user = userRepository.save(user);
         }
 
-        // =========================
-        // ADMIN ACCOUNT PROTECTION
-        // =========================
+        if (!user.isActive()) {
+            throw new RuntimeException(
+                    "Your account has been deactivated"
+            );
+        }
+
+        if (user.isMustChangePassword()) {
+            throw new RuntimeException(
+                    "Please sign in using your temporary password"
+            );
+        }
 
         if (!"USER".equals(user.getRole())) {
 
@@ -221,13 +344,21 @@ public class AuthService {
             );
         }
 
-        // =========================
-        // GENERATE JWT
-        // =========================
-
         return jwtUtil.generateToken(
                 user.getEmail(),
                 user.getRole()
         );
+    }
+
+    private void validatePasswordLength(String password) {
+
+        if (password == null
+                || password.getBytes(
+                        StandardCharsets.UTF_8).length > 72) {
+
+            throw new RuntimeException(
+                    "Invalid password length"
+            );
+        }
     }
 }
