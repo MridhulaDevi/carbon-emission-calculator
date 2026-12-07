@@ -1,6 +1,5 @@
 package com.example.carbon_emission.service;
 
-import com.example.carbon_emission.dto.OrganizationRegisterRequest;
 import com.example.carbon_emission.dto.EmployeeRequest;
 import com.example.carbon_emission.entity.Organization;
 import com.example.carbon_emission.entity.User;
@@ -13,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +23,7 @@ public class OrganizationService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final OrganizationEmailService emailService;
+    private final OrganizationApplicationService applicationService;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -32,62 +31,14 @@ public class OrganizationService {
             OrganizationRepository organizationRepository,
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            OrganizationEmailService emailService) {
+            OrganizationEmailService emailService,
+            OrganizationApplicationService applicationService) {
 
         this.organizationRepository = organizationRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
-    }
-
-    @Transactional
-    public void registerOrganization(
-            OrganizationRegisterRequest request) {
-
-        String email = normalizeEmail(request.email());
-
-        if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new RuntimeException(
-                    "Email is already registered"
-            );
-        }
-
-        if (organizationRepository.existsByEmailIgnoreCase(email)) {
-            throw new RuntimeException(
-                    "Organization is already registered"
-            );
-        }
-
-        if (request.password()
-                .getBytes(StandardCharsets.UTF_8).length > 72) {
-
-            throw new RuntimeException("Password is too long");
-        }
-
-        Organization organization = new Organization();
-
-        organization.setName(request.organizationName().trim());
-        organization.setIndustry(request.industry().trim());
-        organization.setEmail(email);
-        organization.setContactNumber(request.contactNumber());
-
-        organization = organizationRepository.save(organization);
-
-        User head = new User();
-
-        head.setName(request.headName().trim());
-        head.setEmail(email);
-
-        head.setPassword(
-                passwordEncoder.encode(request.password())
-        );
-
-        head.setRole("ORG_HEAD");
-        head.setOrganization(organization);
-        head.setActive(true);
-        head.setMustChangePassword(false);
-
-        userRepository.save(head);
+        this.applicationService = applicationService;
     }
 
     @Transactional(readOnly = true)
@@ -117,10 +68,20 @@ public class OrganizationService {
 
         String email = normalizeEmail(request.email());
 
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+        String applicationStatus =
+                applicationService.getApplicationStatus(email);
+
+        if ("PENDING".equals(applicationStatus)
+                || "REJECTED".equals(applicationStatus)) {
+
             throw new RuntimeException(
-                    "Email is already registered"
-            );
+                    "Email is associated with an organization application");
+        }
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+
+            throw new RuntimeException(
+                    "Email is already registered");
         }
 
         String employeeCode = request.employeeCode().trim();
@@ -129,8 +90,7 @@ public class OrganizationService {
                 organization.getId(), employeeCode)) {
 
             throw new RuntimeException(
-                    "Employee ID already exists"
-            );
+                    "Employee ID already exists");
         }
 
         String temporaryPassword = generateTemporaryPassword();
@@ -203,8 +163,7 @@ public class OrganizationService {
                 request.email().trim())) {
 
             throw new RuntimeException(
-                    "Employee login email cannot be changed here"
-            );
+                    "Employee login email cannot be changed here");
         }
 
         String employeeCode = request.employeeCode().trim();
@@ -215,8 +174,7 @@ public class OrganizationService {
                         organization.getId(), employeeCode)) {
 
             throw new RuntimeException(
-                    "Employee ID already exists"
-            );
+                    "Employee ID already exists");
         }
 
         employee.setName(request.name().trim());
@@ -267,15 +225,15 @@ public class OrganizationService {
                         new RuntimeException("Employee not found"));
 
         if (!employee.isActive()) {
+
             throw new RuntimeException(
-                    "Employee account is inactive"
-            );
+                    "Employee account is inactive");
         }
 
         if (!employee.isMustChangePassword()) {
+
             throw new RuntimeException(
-                    "Employee has already activated their account"
-            );
+                    "Employee has already activated their account");
         }
 
         String temporaryPassword = generateTemporaryPassword();

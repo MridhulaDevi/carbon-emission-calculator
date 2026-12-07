@@ -3,6 +3,7 @@ package com.example.carbon_emission.service;
 import com.example.carbon_emission.entity.ActivityLog;
 import com.example.carbon_emission.entity.Goal;
 import com.example.carbon_emission.entity.User;
+
 import com.example.carbon_emission.repository.ActivityLogRepository;
 import com.example.carbon_emission.repository.GoalRepository;
 
@@ -24,18 +25,22 @@ public class GoalService {
     private final GoalRepository goalRepository;
     private final ActivityLogRepository activityRepository;
     private final GoalEmailService goalEmailService;
+    private final EmailAfterCommitService emailAfterCommitService;
 
     public GoalService(
             GoalRepository goalRepository,
             ActivityLogRepository activityRepository,
-            GoalEmailService goalEmailService) {
+            GoalEmailService goalEmailService,
+            EmailAfterCommitService emailAfterCommitService) {
 
         this.goalRepository = goalRepository;
         this.activityRepository = activityRepository;
         this.goalEmailService = goalEmailService;
+        this.emailAfterCommitService = emailAfterCommitService;
     }
 
     private double round(double value) {
+
         return Math.round(value * 100.0) / 100.0;
     }
 
@@ -48,6 +53,7 @@ public class GoalService {
             LocalDate endDate) {
 
         if (title == null || title.isBlank()) {
+
             throw new IllegalArgumentException(
                     "Goal name is required."
             );
@@ -103,6 +109,8 @@ public class GoalService {
                 saved,
                 activityRepository.findByUser(user)
         );
+
+        sendCreationNotification(saved);
 
         return saved;
     }
@@ -229,6 +237,25 @@ public class GoalService {
                     " kg CO2e remaining in your budget."
             );
         }
+    }
+
+    private void sendCreationNotification(Goal goal) {
+
+        if (goal.getUser() == null ||
+                !goal.getUser().isActive()) {
+
+            return;
+        }
+
+        emailAfterCommitService.send(() -> {
+
+            goalEmailService.sendGoalCreationEmail(goal);
+
+            logger.info(
+                    "Goal creation email sent for goal ID: {}",
+                    goal.getId()
+            );
+        });
     }
 
     private void sendCompletionNotification(Goal goal) {

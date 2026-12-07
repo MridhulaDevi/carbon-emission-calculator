@@ -7,30 +7,31 @@ import com.example.carbon_emission.dto.OrganizationRegisterRequest;
 import com.example.carbon_emission.dto.ChangePasswordRequest;
 
 import com.example.carbon_emission.service.AuthService;
-import com.example.carbon_emission.service.OrganizationService;
+import com.example.carbon_emission.service.OrganizationApplicationService;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.security.Principal;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "http://localhost:5173")
 public class AuthController {
 
     private final AuthService authService;
-    private final OrganizationService organizationService;
+    private final OrganizationApplicationService applicationService;
 
     public AuthController(
             AuthService authService,
-            OrganizationService organizationService) {
+            OrganizationApplicationService applicationService) {
 
         this.authService = authService;
-        this.organizationService = organizationService;
+        this.applicationService = applicationService;
     }
 
     @PostMapping("/register")
@@ -52,31 +53,44 @@ public class AuthController {
         }
     }
 
-    @PostMapping("/organization/register")
+    @PostMapping(
+            value = "/organization/register",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     public ResponseEntity<?> registerOrganization(
-            @Valid @RequestBody
-            OrganizationRegisterRequest request) {
+
+            @Valid @RequestPart("details")
+            OrganizationRegisterRequest request,
+
+            @RequestParam("documentType")
+            String documentType,
+
+            @RequestPart("document")
+            MultipartFile document) {
 
         try {
 
-            organizationService.registerOrganization(request);
+            applicationService.submitApplication(
+                    request,
+                    documentType,
+                    document
+            );
 
             return ResponseEntity.ok(
                     Map.of(
                             "message",
-                            "Organization registered successfully. "
-                            + "Please sign in."
+                            "Application submitted successfully. "
+                            + "Please wait for administrator approval.",
+                            "status",
+                            "PENDING"
                     )
             );
 
-        } catch (RuntimeException e) {
+        } catch (IllegalArgumentException e) {
 
-            return ResponseEntity.badRequest()
-                    .body(Map.of(
-                            "message",
-                            "Unable to register organization. "
-                            + "Check the supplied details."
-                    ));
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", e.getMessage())
+            );
         }
     }
 
@@ -138,8 +152,9 @@ public class AuthController {
 
         } catch (RuntimeException e) {
 
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", e.getMessage()));
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", e.getMessage())
+            );
         }
     }
 }

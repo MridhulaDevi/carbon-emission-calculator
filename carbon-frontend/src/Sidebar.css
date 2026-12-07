@@ -792,3 +792,67 @@
     transition: none;
   }
 }
+/* ========================================
+   ORGANIZATION MANAGEMENT MENU
+======================================== */
+
+.cd-sidebar-organization-item {
+  position: relative;
+}
+
+.cd-sidebar-organization-item .sidebar-item-text {
+  white-space: normal;
+  line-height: 1.4;
+  overflow-wrap: normal;
+  font-size: 12px;
+}
+
+.cd-sidebar-organization-item .sidebar-item-icon {
+  flex-shrink: 0;
+}
+
+.cd-sidebar-role {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  line-height: 1.5;
+}
+
+.cd-sidebar-role svg {
+  flex-shrink: 0;
+}
+
+.cd-sidebar-admin-role {
+  background: rgba(99, 170, 123, 0.12);
+  border: 1px solid rgba(99, 170, 123, 0.2);
+  color: inherit;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+
+.app-sidebar {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #8ba99755 transparent;
+}
+
+.app-sidebar .sidebar-menu {
+  flex-shrink: 0;
+}
+
+.app-sidebar .sidebar-bottom {
+  flex-shrink: 0;
+}
+
+.app-sidebar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.app-sidebar::-webkit-scrollbar-thumb {
+  background: #8ba99755;
+  border-radius: 10px;
+}

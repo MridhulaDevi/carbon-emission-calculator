@@ -6,7 +6,6 @@ import com.example.carbon_emission.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -16,17 +15,23 @@ public class BadgeService {
     private final UserBadgeRepository userBadgeRepository;
     private final ActivityLogRepository activityRepository;
     private final UserRepository userRepository;
+    private final BadgeEmailService badgeEmailService;
+    private final EmailAfterCommitService emailAfterCommitService;
 
     public BadgeService(
             BadgeRepository badgeRepository,
             UserBadgeRepository userBadgeRepository,
             ActivityLogRepository activityRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            BadgeEmailService badgeEmailService,
+            EmailAfterCommitService emailAfterCommitService) {
 
         this.badgeRepository = badgeRepository;
         this.userBadgeRepository = userBadgeRepository;
         this.activityRepository = activityRepository;
         this.userRepository = userRepository;
+        this.badgeEmailService = badgeEmailService;
+        this.emailAfterCommitService = emailAfterCommitService;
     }
 
     @Transactional
@@ -63,10 +68,14 @@ public class BadgeService {
             UserBadge earned = earnedMap.get(badge.getId());
 
             if (eligible && earned == null) {
+
                 earned = userBadgeRepository.save(
                         new UserBadge(user, badge)
                 );
+
                 earnedMap.put(badge.getId(), earned);
+
+                sendBadgeNotification(user, badge);
             }
 
             Map<String, Object> item = new LinkedHashMap<>();
@@ -79,6 +88,7 @@ public class BadgeService {
             item.put("targetValue", badge.getTargetValue());
             item.put("progress", progress);
             item.put("earned", earned != null);
+
             item.put(
                     "earnedAt",
                     earned == null ? null : earned.getEarnedAt()
@@ -90,9 +100,36 @@ public class BadgeService {
         return result;
     }
 
-    private boolean isEligible(Badge badge, double progress) {
+    private void sendBadgeNotification(
+            User user,
+            Badge badge) {
 
-        if ("MAX_TOTAL_EMISSION".equals(badge.getCriteriaType())) {
+        if (!user.isActive()) {
+            return;
+        }
+
+        String email = user.getEmail();
+        String userName = user.getName();
+        String badgeName = badge.getName();
+        String description = badge.getDescription();
+
+        emailAfterCommitService.send(() ->
+                badgeEmailService.sendBadgeEarnedEmail(
+                        email,
+                        userName,
+                        badgeName,
+                        description
+                )
+        );
+    }
+
+    private boolean isEligible(
+            Badge badge,
+            double progress) {
+
+        if ("MAX_TOTAL_EMISSION".equals(
+                badge.getCriteriaType())) {
+
             return progress <= badge.getTargetValue();
         }
 
@@ -105,7 +142,8 @@ public class BadgeService {
 
         return switch (type) {
 
-            case "TOTAL_ACTIVITIES" -> activities.size();
+            case "TOTAL_ACTIVITIES" ->
+                    activities.size();
 
             case "TRANSPORT_ACTIVITIES" ->
                     countCategory(activities, "transport");

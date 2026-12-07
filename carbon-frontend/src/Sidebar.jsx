@@ -22,6 +22,7 @@ import {
   MessagesSquare,
   Building2,
   FileBarChart,
+  Building
 } from "lucide-react";
 
 import "./Sidebar.css";
@@ -196,6 +197,13 @@ function Sidebar({
       label: t("manageUsers"),
     },
     {
+      id: "admin-organizations",
+      icon: Building2,
+      label: t("organizationManagement", {
+        defaultValue: "Organization Management",
+      }),
+    },
+    {
       id: "admin-activities",
       icon: ClipboardList,
       label: t("manageActivities"),
@@ -236,11 +244,13 @@ function Sidebar({
       <button
         key={item.id}
         type="button"
-        className={
-          currentPage === item.id
-            ? "sidebar-item active"
-            : "sidebar-item"
-        }
+        className={`sidebar-item ${
+          currentPage === item.id ? "active" : ""
+        } ${
+          item.id === "admin-organizations"
+            ? "cd-sidebar-organization-item"
+            : ""
+        }`}
         aria-current={
           currentPage === item.id ? "page" : undefined
         }
@@ -261,13 +271,13 @@ function Sidebar({
     ? "Corporate workspace"
     : isEmployee
       ? "Employee workspace"
-      : t("liveGreener");
+      : isAdmin
+        ? "Administration"
+        : t("liveGreener");
 
   return (
     <>
-
       <header className="carbon-mobile-header">
-
         <button
           type="button"
           className="carbon-mobile-toggle"
@@ -280,20 +290,19 @@ function Sidebar({
         </button>
 
         <div className="carbon-mobile-brand">
-
           <span className="carbon-mobile-leaf">
-            <Leaf size={22} strokeWidth={2} />
+            {isOrganization || isEmployee
+              ? <Building2 size={22} />
+              : <Leaf size={22} strokeWidth={2} />}
           </span>
 
           <div>
             <h2>CarbonDown</h2>
             <small>{workspaceName}</small>
           </div>
-
         </div>
 
         <span className="carbon-mobile-status" />
-
       </header>
 
       {mobileOpen && (
@@ -310,7 +319,6 @@ function Sidebar({
           mobileOpen ? "carbon-sidebar-open" : ""
         }`}
       >
-
         <button
           type="button"
           className="carbon-sidebar-close"
@@ -321,30 +329,46 @@ function Sidebar({
         </button>
 
         <div className="sidebar-brand">
-
           <span className="brand-icon">
             {isOrganization
               ? <Building2 size={23} />
-              : <Leaf size={23} strokeWidth={2} />}
+              : isEmployee
+                ? <Building size={23} />
+                : isAdmin
+                  ? <ShieldCheck size={23} />
+                  : <Leaf size={23} strokeWidth={2} />}
           </span>
 
           <div>
             <h2>CarbonDown</h2>
             <small>{workspaceName}</small>
           </div>
-
         </div>
 
-        {(isOrganization || isEmployee) && (
-          <div className="cd-sidebar-role">
-            {isOrganization ? "ORGANIZATION HEAD" : "EMPLOYEE ACCOUNT"}
+        {(isOrganization || isEmployee || isAdmin) && (
+          <div className={`cd-sidebar-role ${
+            isAdmin ? "cd-sidebar-admin-role" : ""
+          }`}>
+            {isAdmin
+              ? <ShieldCheck size={14} />
+              : <Building2 size={14} />}
+
+            <span>
+              {isOrganization
+                ? "ORGANIZATION HEAD"
+                : isEmployee
+                  ? "EMPLOYEE ACCOUNT"
+                  : "PLATFORM ADMIN"}
+            </span>
           </div>
         )}
 
         <p className="sidebar-label">
           {isOrganization
             ? "ORGANIZATION"
-            : t("workspace")}
+            : isEmployee
+              ? "EMPLOYEE WORKSPACE"
+              : t("workspace")}
         </p>
 
         <nav className="sidebar-menu">
@@ -365,9 +389,7 @@ function Sidebar({
         )}
 
         <div className="sidebar-bottom">
-
           <div className="sidebar-tip">
-
             <span className="sidebar-tip-icon">
               <Globe2 size={22} strokeWidth={1.8} />
             </span>
@@ -375,9 +397,10 @@ function Sidebar({
             <p>
               {isOrganization
                 ? "Collective action. Measurable impact."
-                : t("tip")}
+                : isEmployee
+                  ? "Your actions shape a greener workplace."
+                  : t("tip")}
             </p>
-
           </div>
 
           <button
@@ -388,11 +411,8 @@ function Sidebar({
             <LogOut size={18} strokeWidth={1.9} />
             <span>{t("logout")}</span>
           </button>
-
         </div>
-
       </aside>
-
     </>
   );
 }

@@ -3,24 +3,96 @@ package com.example.carbon_emission.service;
 import com.example.carbon_emission.entity.Goal;
 import com.example.carbon_emission.entity.User;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-import org.springframework.web.util.HtmlUtils;
 
-import jakarta.mail.internet.MimeMessage;
+import java.util.Locale;
 
 @Service
 public class GoalEmailService {
 
-    private final JavaMailSender mailSender;
+    private final HtmlMailService htmlMailService;
 
-    @Value("${spring.mail.username}")
-    private String senderEmail;
+    public GoalEmailService(
+            HtmlMailService htmlMailService) {
 
-    public GoalEmailService(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
+        this.htmlMailService = htmlMailService;
+    }
+
+    private String emission(double value) {
+
+        return String.format(
+                Locale.ROOT,
+                "%.2f kg CO₂e",
+                value
+        );
+    }
+
+    public void sendGoalCreationEmail(Goal goal) {
+
+        User user = goal.getUser();
+
+        String content =
+                CarbonEmailTemplate.paragraph(
+                        "Congratulations on taking another step "
+                        + "towards a more sustainable lifestyle!"
+                )
+
+                + CarbonEmailTemplate.paragraph(
+                        "Your new sustainability goal has been "
+                        + "successfully created."
+                )
+
+                + CarbonEmailTemplate.details(
+
+                        CarbonEmailTemplate.row(
+                                "Goal", goal.getTitle()
+                        )
+
+                        + CarbonEmailTemplate.row(
+                                "Emission Budget",
+                                emission(goal.getTarget())
+                        )
+
+                        + CarbonEmailTemplate.row(
+                                "Start Date",
+                                goal.getStartDate()
+                        )
+
+                        + CarbonEmailTemplate.row(
+                                "End Date",
+                                goal.getEndDate()
+                        )
+
+                        + CarbonEmailTemplate.row(
+                                "Status", goal.getStatus()
+                        )
+                )
+
+                + CarbonEmailTemplate.paragraph(
+                        "Keep logging your daily activities and "
+                        + "monitor your progress to stay within "
+                        + "your carbon emission budget."
+                )
+
+                + CarbonEmailTemplate.paragraph(
+                        "Every conscious decision brings you "
+                        + "closer to your sustainability goal."
+                );
+
+        String html = CarbonEmailTemplate.build(
+                "SUSTAINABILITY GOALS",
+                "🎯",
+                "New Goal Created!",
+                "A new milestone in your green journey",
+                user.getName(),
+                content
+        );
+
+        htmlMailService.send(
+                user.getEmail(),
+                "CarbonDown - Your New Sustainability Goal",
+                html
+        );
     }
 
     public void sendGoalCompletionEmail(Goal goal) {
@@ -29,129 +101,86 @@ public class GoalEmailService {
 
         double target = goal.getTarget();
         double actual = goal.getProgress();
-        double remaining = Math.max(0, target - actual);
 
-        String name = HtmlUtils.htmlEscape(user.getName());
-        String title = HtmlUtils.htmlEscape(goal.getTitle());
+        double remaining = Math.max(
+                0,
+                target - actual
+        );
 
-        try {
+        String content =
+                CarbonEmailTemplate.paragraph(
+                        "Congratulations on successfully completing "
+                        + "your sustainability goal and staying within "
+                        + "your carbon emission budget!"
+                )
 
-            MimeMessage message = mailSender.createMimeMessage();
+                + CarbonEmailTemplate.highlight(
+                        "UNUSED EMISSION BUDGET",
+                        emission(remaining),
+                        "You successfully stayed within your target"
+                )
 
-            MimeMessageHelper helper =
-                    new MimeMessageHelper(message, false, "UTF-8");
+                + CarbonEmailTemplate.details(
 
-            helper.setFrom(senderEmail, "CarbonDown");
-            helper.setTo(user.getEmail());
+                        CarbonEmailTemplate.row(
+                                "Goal", goal.getTitle()
+                        )
 
-            helper.setSubject(
-                    "Congratulations! Your sustainability goal is complete!"
-            );
+                        + CarbonEmailTemplate.row(
+                                "Emission Budget",
+                                emission(target)
+                        )
 
-            String html = """
-                <html>
-                <body style="margin:0;padding:25px;background:#eef5f0;
-                font-family:Arial,sans-serif;color:#243b30;">
+                        + CarbonEmailTemplate.row(
+                                "Actual Emissions",
+                                emission(actual)
+                        )
 
-                <div style="max-width:600px;margin:auto;background:white;
-                border-radius:18px;overflow:hidden;">
+                        + CarbonEmailTemplate.row(
+                                "Unused Budget",
+                                emission(remaining)
+                        )
 
-                    <div style="background:#174d38;padding:30px;
-                    text-align:center;color:white;">
+                        + CarbonEmailTemplate.row(
+                                "Start Date",
+                                goal.getStartDate()
+                        )
 
-                        <h1 style="margin:0;">CarbonDown</h1>
-                        <p>Small steps. A greener tomorrow.</p>
+                        + CarbonEmailTemplate.row(
+                                "End Date",
+                                goal.getEndDate()
+                        )
 
-                    </div>
+                        + CarbonEmailTemplate.row(
+                                "Status",
+                                "Successfully Completed ✓"
+                        )
+                )
 
-                    <div style="padding:30px;">
+                + CarbonEmailTemplate.paragraph(
+                        "Your commitment to sustainability is worth "
+                        + "celebrating. Keep tracking your activities, "
+                        + "setting meaningful goals and making "
+                        + "environmentally conscious choices."
+                )
 
-                        <div style="text-align:center;background:#e8f5ec;
-                        padding:25px;border-radius:14px;">
+                + CarbonEmailTemplate.paragraph(
+                        "Keep growing. Keep inspiring. Keep going green!"
+                );
 
-                            <div style="font-size:48px;">🏆</div>
+        String html = CarbonEmailTemplate.build(
+                "ACHIEVEMENT UNLOCKED",
+                "🏆",
+                "Goal Accomplished!",
+                "You made a difference",
+                user.getName(),
+                content
+        );
 
-                            <h2 style="color:#24734d;">
-                                Goal Accomplished!
-                            </h2>
-
-                            <p>You made a difference.</p>
-
-                        </div>
-
-                        <h3>Dear %s,</h3>
-
-                        <p>Congratulations on successfully completing
-                        your sustainability goal and staying within
-                        your carbon emission budget!</p>
-
-                        <div style="background:#f4f8f5;padding:20px;
-                        border-radius:12px;line-height:1.8;">
-
-                            <h3 style="color:#24734d;">Your Achievement</h3>
-
-                            <p><b>Goal:</b> %s</p>
-
-                            <p><b>Emission Budget:</b>
-                            %.2f kg CO₂e</p>
-
-                            <p><b>Actual Emissions:</b>
-                            %.2f kg CO₂e</p>
-
-                            <p><b>Unused Budget:</b>
-                            %.2f kg CO₂e</p>
-
-                            <p><b>Start Date:</b> %s</p>
-
-                            <p><b>End Date:</b> %s</p>
-
-                            <p style="color:#24734d;">
-                            <b>Status: Successfully Completed ✓</b></p>
-
-                        </div>
-
-                        <p>Your commitment to sustainability is worth
-                        celebrating. Keep tracking your activities,
-                        setting meaningful goals and making
-                        environmentally conscious choices.</p>
-
-                        <p>Keep growing. Keep inspiring. Keep going green!</p>
-
-                        <p>Best regards,<br>
-                        <b>Team CarbonDown</b></p>
-
-                    </div>
-
-                    <div style="background:#174d38;color:white;
-                    padding:20px;text-align:center;font-size:12px;">
-
-                        CarbonDown | Personal Climate Tracker<br>
-                        Together towards a sustainable future.
-
-                    </div>
-
-                </div>
-                </body>
-                </html>
-                """.formatted(
-                    name,
-                    title,
-                    target,
-                    actual,
-                    remaining,
-                    goal.getStartDate(),
-                    goal.getEndDate()
-            );
-
-            helper.setText(html, true);
-
-            mailSender.send(message);
-
-        } catch (Exception e) {
-
-            throw new IllegalStateException(
-                    "Unable to send goal completion email", e
-            );
-        }
+        htmlMailService.send(
+                user.getEmail(),
+                "Congratulations! Your sustainability goal is complete!",
+                html
+        );
     }
 }
