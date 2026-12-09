@@ -1,7 +1,10 @@
 package com.example.carbon_emission.repository;
 
 import com.example.carbon_emission.entity.SupportTicket;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.EntityGraph;
 
 import java.util.List;
@@ -10,17 +13,28 @@ import java.util.Optional;
 public interface SupportTicketRepository
         extends JpaRepository<SupportTicket, Long> {
 
-    @EntityGraph(attributePaths = "user")
+    @Query("""
+        SELECT t FROM SupportTicket t
+        JOIN FETCH t.user u
+        WHERE LOWER(u.email) = LOWER(:email)
+        ORDER BY t.createdAt DESC
+    """)
     List<SupportTicket> findByUserEmailOrderByCreatedAtDesc(
-            String email
+            @Param("email") String email
     );
 
     @EntityGraph(attributePaths = "user")
     List<SupportTicket> findAllByOrderByCreatedAtDesc();
 
-    @EntityGraph(attributePaths = "user")
+    @Query("""
+        SELECT t FROM SupportTicket t
+        JOIN FETCH t.user u
+        WHERE t.id = :id
+        AND LOWER(u.email) = LOWER(:email)
+    """)
     Optional<SupportTicket> findByIdAndUserEmail(
-            Long id, String email
+            @Param("id") Long id,
+            @Param("email") String email
     );
 
     @Override

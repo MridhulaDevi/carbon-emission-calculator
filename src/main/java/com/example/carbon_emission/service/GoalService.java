@@ -26,17 +26,20 @@ public class GoalService {
     private final ActivityLogRepository activityRepository;
     private final GoalEmailService goalEmailService;
     private final EmailAfterCommitService emailAfterCommitService;
+    private final NotificationEventService notificationEventService;
 
     public GoalService(
             GoalRepository goalRepository,
             ActivityLogRepository activityRepository,
             GoalEmailService goalEmailService,
-            EmailAfterCommitService emailAfterCommitService) {
+            EmailAfterCommitService emailAfterCommitService,
+            NotificationEventService notificationEventService) {
 
         this.goalRepository = goalRepository;
         this.activityRepository = activityRepository;
         this.goalEmailService = goalEmailService;
         this.emailAfterCommitService = emailAfterCommitService;
+        this.notificationEventService = notificationEventService;
     }
 
     private double round(double value) {
@@ -204,8 +207,8 @@ public class GoalService {
                 goal.setStatus("COMPLETED");
 
                 goal.setTrackingMessage(
-                        "Congratulations! You stayed within your " +
-                        "emission budget."
+                        "Congratulations! You stayed within your "
+                                + "emission budget."
                 );
 
             } else {
@@ -213,8 +216,8 @@ public class GoalService {
                 goal.setStatus("EXPIRED");
 
                 goal.setTrackingMessage(
-                        "Goal expired. Your emissions exceeded " +
-                        "the target budget."
+                        "Goal expired. Your emissions exceeded "
+                                + "the target budget."
                 );
             }
 
@@ -224,8 +227,8 @@ public class GoalService {
 
             goal.setTrackingMessage(
                     "Emission budget exceeded by " +
-                    round(totalEmission - target) +
-                    " kg CO2e."
+                            round(totalEmission - target) +
+                            " kg CO2e."
             );
 
         } else {
@@ -234,7 +237,7 @@ public class GoalService {
 
             goal.setTrackingMessage(
                     "You have " + round(remaining) +
-                    " kg CO2e remaining in your budget."
+                            " kg CO2e remaining in your budget."
             );
         }
     }
@@ -264,12 +267,18 @@ public class GoalService {
             return;
         }
 
-        if (goal.isCompletionEmailSent()) {
+        if (goal.getUser() == null ||
+                !goal.getUser().isActive()) {
             return;
         }
 
-        if (goal.getUser() == null ||
-                !goal.getUser().isActive()) {
+        notificationEventService.goalCompleted(
+                goal.getUser(),
+                goal.getId(),
+                goal.getTitle()
+        );
+
+        if (goal.isCompletionEmailSent()) {
             return;
         }
 

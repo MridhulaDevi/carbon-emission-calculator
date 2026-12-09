@@ -28,4 +28,6 @@ public interface UserRepository
 
     long countByOrganization_IdAndRoleAndActiveTrue(
             Long organizationId, String role);
+
+    List<User> findByRoleAndActiveTrue(String role);
 }

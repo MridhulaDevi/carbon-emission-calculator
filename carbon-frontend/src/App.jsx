@@ -13,6 +13,7 @@ import LandingPage from "./LandingPage";
 import Sidebar from "./Sidebar";
 import LanguageSwitcher from "./LanguageSwitcher";
 import NotificationBell from "./NotificationBell";
+import Chatbot from "./Chatbot";
 import ForgotPassword from "./ForgotPassword";
 import Support from "./Support";
 import AdminSupport from "./AdminSupport";
@@ -1076,12 +1077,13 @@ function App() {
 
       <main className="app-content">
         <div className="app-language-bar">
-          {["USER", "EMPLOYEE", "ADMIN"].includes(role) && (
+          {["USER", "EMPLOYEE", "ADMIN","ORG_HEAD"].includes(role) && (
             <NotificationBell
               key={token}
               token={token}
               setPage={navigate}
               refreshKey={refreshKey}
+              userRole={role}
             />
           )}
 
@@ -1237,6 +1239,13 @@ function App() {
           </>
         )}
       </main>
+       {["USER", "EMPLOYEE", "ADMIN", "ORG_HEAD"].includes(role) && (
+        <Chatbot
+          key={token}
+          token={token}
+          userRole={role}
+        />
+      )}
     </div>
   );
 }

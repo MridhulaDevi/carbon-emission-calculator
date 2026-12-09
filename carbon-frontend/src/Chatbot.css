@@ -1,0 +1,604 @@
+.cardo-root {
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  z-index: 10000;
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  color: #173b2d;
+}
+
+.cardo-root * {
+  box-sizing: border-box;
+}
+
+.cardo-root button,
+.cardo-root input {
+  font-family: inherit;
+}
+
+.cardo-launcher {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  height: 58px;
+  padding: 8px 20px 8px 9px;
+  margin-left: auto;
+  border: 1px solid #ffffff20;
+  border-radius: 50px;
+  background: linear-gradient(135deg, #174e3b, #0b3023);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 35px #123d3040;
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+
+.cardo-launcher:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 15px 40px #123d3055;
+}
+
+.cardo-launcher-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #d5f477;
+  color: #174e3b;
+  flex-shrink: 0;
+}
+
+.cardo-launcher-sparkle {
+  color: #d5f477;
+  animation: cardoSparkle 2.5s ease-in-out infinite;
+}
+
+.cardo-launcher-open {
+  width: 58px;
+  padding: 8px;
+}
+
+.cardo-launcher::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid #71b28c;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: cardoPulse 3s infinite;
+}
+
+.cardo-launcher-open::before {
+  animation: none;
+  opacity: 0;
+}
+
+.cardo-window {
+  position: absolute;
+  right: 0;
+  bottom: 74px;
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  height: 570px;
+  max-height: calc(100dvh - 120px);
+  overflow: hidden;
+  border: 1px solid #dce8df;
+  border-radius: 23px;
+  background: #ffffff;
+  box-shadow: 0 20px 75px #123d3033;
+  animation: cardoAppear 0.3s ease both;
+}
+
+.cardo-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 19px 16px;
+  flex-shrink: 0;
+  background:
+    radial-gradient(
+      circle at 85% 10%,
+      #88b96b33,
+      transparent 60%
+    ),
+    linear-gradient(135deg, #194d3b, #0d3024);
+  color: #ffffff;
+}
+
+.cardo-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  border-radius: 16px;
+  background: #d5f477;
+  color: #194d3b;
+  flex-shrink: 0;
+  box-shadow: 0 0 20px #d5f47730;
+}
+
+.cardo-avatar-sparkle {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid #194d3b;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #43815e;
+}
+
+.cardo-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.cardo-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cardo-heading h3 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+}
+
+.cardo-ai-tag {
+  padding: 3px 6px;
+  border: 1px solid #d5f47750;
+  border-radius: 5px;
+  background: #d5f47715;
+  color: #d5f477;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.cardo-heading p {
+  margin: 4px 0;
+  color: #d1e5d8;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.cardo-online {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b8d8c2;
+  font-size: 10px;
+}
+
+.cardo-online > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d5f477;
+  box-shadow: 0 0 7px #d5f477;
+}
+
+.cardo-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cardo-header-actions button {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #d8e9df;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.cardo-header-actions button:hover {
+  background: #ffffff20;
+  color: #ffffff;
+}
+
+.cardo-context-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 8px;
+  border-bottom: 1px solid #e4ede6;
+  background: #edf5ee;
+  color: #63836d;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  flex-shrink: 0;
+}
+
+.cardo-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 15px;
+  background:
+    radial-gradient(
+      circle at 0% 100%,
+      #e5efe5,
+      transparent 60%
+    ),
+    #f7f9f6;
+  scrollbar-width: thin;
+  scrollbar-color: #c5d9ca transparent;
+}
+
+.cardo-message-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  animation: cardoMessageAppear 0.25s ease both;
+}
+
+.cardo-user-row {
+  justify-content: flex-end;
+}
+
+.cardo-message-avatar {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border: 1px solid #cfe2d3;
+  border-radius: 10px;
+  background: #e1eee3;
+  color: #347351;
+}
+
+.cardo-message {
+  max-width: 85%;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cardo-assistant-message {
+  border: 1px solid #e2eae2;
+  border-radius: 4px 15px 15px 15px;
+  background: #ffffff;
+  color: #345143;
+  box-shadow: 0 3px 10px #173b2d05;
+}
+
+.cardo-assistant-message strong {
+  color: #194d3b;
+  font-weight: 750;
+}
+
+.cardo-user-message {
+  border-radius: 15px 4px 15px 15px;
+  background: linear-gradient(135deg, #24664d, #194d3b);
+  color: #ffffff;
+}
+
+.cardo-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 37px;
+}
+
+.cardo-suggestions p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 3px;
+  color: #6e8976;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.cardo-suggestions button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #d4e4d7;
+  border-radius: 10px;
+  background: #ffffffa0;
+  color: #326447;
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cardo-suggestions button:hover {
+  transform: translateX(3px);
+  border-color: #8ab99b;
+  background: #e7f2e8;
+}
+
+.cardo-suggestions button span {
+  color: #649674;
+  font-size: 15px;
+}
+
+.cardo-thinking {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 15px;
+  border: 1px solid #e2eae2;
+  border-radius: 4px 15px 15px 15px;
+  background: #ffffff;
+}
+
+.cardo-thinking small {
+  color: #819587;
+  font-size: 10px;
+}
+
+.cardo-typing {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cardo-typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #619774;
+  animation: cardoTyping 1.3s infinite;
+}
+
+.cardo-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.cardo-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.cardo-footer {
+  flex-shrink: 0;
+  padding: 13px 14px 11px;
+  border-top: 1px solid #e3ebe3;
+  background: #ffffff;
+}
+
+.cardo-input-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid #d8e5da;
+  border-radius: 13px;
+  background: #f8faf7;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cardo-input-form:focus-within {
+  border-color: #75a98a;
+  box-shadow: 0 0 0 3px #75a98a18;
+}
+
+.cardo-input-form input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 37px;
+  padding: 0 9px;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: #254b36;
+  font-size: 13px;
+}
+
+.cardo-input-form input::placeholder {
+  color: #91a295;
+}
+
+.cardo-send {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: #194d3b;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.cardo-send:hover:not(:disabled) {
+  transform: scale(1.04);
+  background: #2b7557;
+}
+
+.cardo-send:disabled {
+  background: #b7c9bb;
+  cursor: not-allowed;
+}
+
+.cardo-footer-note {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  color: #72917c;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.cardo-disclaimer {
+  margin-top: 5px;
+  text-align: center;
+  color: #91a097;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.cardo-root button:focus-visible {
+  outline: 2px solid #78ac88;
+  outline-offset: 3px;
+}
+
+@keyframes cardoAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cardoMessageAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardoTyping {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+@keyframes cardoPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+
+  70%, 100% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+@keyframes cardoSparkle {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@media (max-width: 600px) {
+  .cardo-root {
+    right: 13px;
+    bottom: calc(15px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cardo-window {
+    width: min(390px, calc(100vw - 26px));
+    height: 570px;
+    max-height: calc(100dvh - 110px);
+    bottom: 66px;
+    border-radius: 19px;
+  }
+
+  .cardo-launcher {
+    height: 52px;
+    padding: 6px 15px 6px 7px;
+    font-size: 12px;
+  }
+
+  .cardo-launcher-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .cardo-launcher-open {
+    width: 52px;
+    padding: 6px;
+  }
+
+  .cardo-header {
+    padding: 15px 12px;
+    gap: 9px;
+  }
+
+  .cardo-avatar {
+    width: 43px;
+    height: 43px;
+  }
+
+  .cardo-heading h3 {
+    font-size: 20px;
+  }
+
+  .cardo-input-form input {
+    font-size: 16px;
+  }
+
+  .cardo-messages {
+    padding: 16px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardo-root *,
+  .cardo-root *::before,
+  .cardo-root *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

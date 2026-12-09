@@ -7,6 +7,7 @@ import com.example.carbon_emission.repository.SupportTicketRepository;
 import com.example.carbon_emission.repository.UserRepository;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,8 @@ public class SupportTicketService {
     private final SupportTicketRepository ticketRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final NotificationEventService notificationEventService;
+    private final EmailAfterCommitService emailAfterCommitService;
 
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -45,13 +48,18 @@ public class SupportTicketService {
     public SupportTicketService(
             SupportTicketRepository ticketRepository,
             UserRepository userRepository,
-            EmailService emailService) {
+            EmailService emailService,
+            NotificationEventService notificationEventService,
+            EmailAfterCommitService emailAfterCommitService) {
 
         this.ticketRepository = ticketRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.notificationEventService = notificationEventService;
+        this.emailAfterCommitService = emailAfterCommitService;
     }
 
+    @Transactional
     public SupportTicket createTicket(
             String email,
             String title,
@@ -66,6 +74,7 @@ public class SupportTicketService {
 
         if (title == null || title.isBlank()
                 || title.length() > 200) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Enter a valid issue title (maximum 200 characters)");
@@ -73,9 +82,16 @@ public class SupportTicketService {
 
         if (message == null || message.isBlank()
                 || message.length() > 5000) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Enter a valid description (maximum 5000 characters)");
+        }
+
+        if (category == null || priority == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Category and priority are required");
         }
 
         category = category.trim().toUpperCase(Locale.ROOT);
@@ -106,18 +122,30 @@ public class SupportTicketService {
 
         SupportTicket savedTicket = ticketRepository.save(ticket);
 
-        try {
-            emailService.sendTicketConfirmation(
-                    user.getEmail(),
-                    user.getName(),
-                    savedTicket.getTicketNumber(),
-                    savedTicket.title,
-                    savedTicket.priority
-            );
-        } catch (Exception e) {
-            logger.warn("Confirmation email failed for ticket {}",
-                    savedTicket.id, e);
-        }
+        notificationEventService.supportTicketCreated(savedTicket);
+
+        String recipient = user.getEmail();
+        String name = user.getName();
+        String number = savedTicket.getTicketNumber();
+        String ticketTitle = savedTicket.title;
+        String ticketPriority = savedTicket.priority;
+
+        emailAfterCommitService.send(() -> {
+            try {
+                emailService.sendTicketConfirmation(
+                        recipient,
+                        name,
+                        number,
+                        ticketTitle,
+                        ticketPriority
+                );
+            } catch (Exception e) {
+                logger.warn(
+                        "Confirmation email failed for ticket {}",
+                        savedTicket.id, e
+                );
+            }
+        });
 
         return savedTicket;
     }
@@ -133,6 +161,7 @@ public class SupportTicketService {
         }
 
         try {
+
             byte[] data = attachment.getBytes();
 
             boolean png = data.length >= 8
@@ -165,6 +194,7 @@ public class SupportTicketService {
             ticket.attachmentData = data;
 
         } catch (IOException e) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Unable to read screenshot");
@@ -196,6 +226,7 @@ public class SupportTicketService {
                         HttpStatus.NOT_FOUND, "Ticket not found"));
     }
 
+    @Transactional
     public synchronized SupportTicket updateTicket(
             Long id,
             String status,
@@ -229,16 +260,21 @@ public class SupportTicketService {
                     "Enter a resolution message before resolving");
         }
 
+        String previousStatus = ticket.status;
+
         boolean newlyResolved =
                 "RESOLVED".equals(status)
-                && !"RESOLVED".equals(ticket.status);
+                && !"RESOLVED".equals(previousStatus);
 
         ticket.status = status;
         ticket.adminResponse = adminResponse;
 
         if (newlyResolved) {
+
             ticket.resolvedAt = LocalDateTime.now();
+
         } else if (!"RESOLVED".equals(status)) {
+
             ticket.resolvedAt = null;
         }
 
@@ -246,19 +282,38 @@ public class SupportTicketService {
 
         SupportTicket updated = ticketRepository.save(ticket);
 
+        notificationEventService.supportTicketUpdated(
+                updated,
+                previousStatus
+        );
+
         if (newlyResolved) {
-            try {
-                emailService.sendTicketResolved(
-                        updated.user.getEmail(),
-                        updated.user.getName(),
-                        updated.getTicketNumber(),
-                        updated.title,
-                        updated.adminResponse
-                );
-            } catch (Exception e) {
-                logger.warn("Resolution email failed for ticket {}",
-                        updated.id, e);
-            }
+
+            String recipient = updated.user.getEmail();
+            String name = updated.user.getName();
+            String number = updated.getTicketNumber();
+            String title = updated.title;
+            String response = updated.adminResponse;
+
+            emailAfterCommitService.send(() -> {
+                try {
+
+                    emailService.sendTicketResolved(
+                            recipient,
+                            name,
+                            number,
+                            title,
+                            response
+                    );
+
+                } catch (Exception e) {
+
+                    logger.warn(
+                            "Resolution email failed for ticket {}",
+                            updated.id, e
+                    );
+                }
+            });
         }
 
         return updated;

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+
 import {
   Bell,
   BellRing,
@@ -10,7 +11,12 @@ import {
   CheckCheck,
   X,
   Inbox,
-  RefreshCw
+  RefreshCw,
+  Headphones,
+  Building2,
+  Users,
+  UserPlus,
+  PartyPopper
 } from "lucide-react";
 
 import "./NotificationBell.css";
@@ -21,10 +27,20 @@ const notificationTypes = {
   GOAL: { icon: Target, color: "goal" },
   BADGE: { icon: Award, color: "badge" },
   LEADERBOARD: { icon: Trophy, color: "leaderboard" },
-  RECOMMENDATION: { icon: Sparkles, color: "recommendation" }
+  RECOMMENDATION: { icon: Sparkles, color: "recommendation" },
+  SUPPORT: { icon: Headphones, color: "support" },
+  ORGANIZATION: { icon: Building2, color: "organization" },
+  EMPLOYEE: { icon: Users, color: "employee" },
+  USER: { icon: UserPlus, color: "user" },
+  WELCOME: { icon: PartyPopper, color: "welcome" }
 };
 
-function NotificationBell({ token, setPage, refreshKey = 0 }) {
+function NotificationBell({
+  token,
+  setPage,
+  refreshKey = 0,
+  userRole = ""
+}) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -41,11 +57,16 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
     busyRef.current = true;
     setLoading(true);
 
+    const generateNotifications =
+      refresh &&
+      userRole !== "ADMIN" &&
+      userRole !== "ORG_HEAD";
+
     try {
       const response = await fetch(
-        refresh ? `${API}/refresh` : API,
+        generateNotifications ? `${API}/refresh` : API,
         {
-          method: refresh ? "POST" : "GET",
+          method: generateNotifications ? "POST" : "GET",
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -53,7 +74,9 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
       );
 
       if (!response.ok) {
-        throw new Error("Unable to load notifications.");
+        throw new Error(
+          `Unable to load notifications (${response.status}).`
+        );
       }
 
       const data = await response.json();
@@ -61,13 +84,14 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
       setNotifications(data.notifications || []);
       setUnreadCount(data.unreadCount || 0);
       setError("");
+
     } catch (err) {
       setError(err.message);
     } finally {
       busyRef.current = false;
       setLoading(false);
     }
-  }, [token]);
+  }, [token, userRole]);
 
   useEffect(() => {
     loadNotifications(true);
@@ -99,7 +123,9 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
     };
 
     const handleEscape = (event) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleOutside);
@@ -126,6 +152,7 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
 
       setError("");
       return true;
+
     } catch (err) {
       setError(err.message);
       return false;
@@ -181,19 +208,25 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
 
     if (success) {
       setNotifications((previous) =>
-        previous.filter((item) => item.id !== notification.id)
+        previous.filter(
+          (item) => item.id !== notification.id
+        )
       );
 
       if (!notification.read) {
-        setUnreadCount((count) => Math.max(0, count - 1));
+        setUnreadCount(
+          (count) => Math.max(0, count - 1)
+        );
       }
     }
   };
 
   const handleNotificationClick = async (notification) => {
-    await markAsRead(notification);
+    const success = await markAsRead(notification);
 
-    if (notification.targetPage) {
+    if (!success) return;
+
+    if (notification.targetPage && setPage) {
       setPage(notification.targetPage);
     }
 
@@ -213,7 +246,11 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
     );
 
     if (minutes < 1) return "Just now";
-    if (minutes < 60) return `${minutes}m ago`;
+
+    if (minutes < 60) {
+      return `${minutes}m ago`;
+    }
+
     if (minutes < 1440) {
       return `${Math.floor(minutes / 60)}h ago`;
     }
@@ -230,17 +267,35 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
       ? notifications.filter((item) => !item.read)
       : notifications;
 
+  const headerLabel =
+    userRole === "ADMIN"
+      ? "PLATFORM ACTIVITY CENTRE"
+      : userRole === "ORG_HEAD"
+      ? "ORGANIZATION ACTIVITY CENTRE"
+      : "YOUR SUSTAINABILITY JOURNEY";
+
+  const emptyMessage =
+    userRole === "ADMIN"
+      ? "New registrations, organization requests, support tickets and platform achievements will appear here."
+      : userRole === "ORG_HEAD"
+      ? "Organization updates, employee activity and support ticket notifications will appear here."
+      : "Your achievements, support tickets and sustainability updates will appear here.";
+
   return (
     <div className="cdn-wrapper" ref={panelRef}>
       <button
         type="button"
-        className={`cdn-bell ${unreadCount > 0 ? "cdn-has-unread" : ""}`}
+        className={`cdn-bell ${
+          unreadCount > 0 ? "cdn-has-unread" : ""
+        }`}
         aria-label={`Notifications, ${unreadCount} unread`}
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
 
-          if (!open) loadNotifications(false);
+          if (!open) {
+            loadNotifications(false);
+          }
         }}
       >
         {unreadCount > 0
@@ -262,7 +317,7 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
           <div className="cdn-header">
             <div>
               <span className="cdn-eyebrow">
-                YOUR SUSTAINABILITY JOURNEY
+                {headerLabel}
               </span>
 
               <h2>Notifications</h2>
@@ -288,7 +343,9 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
             <div className="cdn-tabs">
               <button
                 type="button"
-                className={filter === "all" ? "selected" : ""}
+                className={
+                  filter === "all" ? "selected" : ""
+                }
                 onClick={() => setFilter("all")}
               >
                 All
@@ -296,7 +353,9 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
 
               <button
                 type="button"
-                className={filter === "unread" ? "selected" : ""}
+                className={
+                  filter === "unread" ? "selected" : ""
+                }
                 onClick={() => setFilter("unread")}
               >
                 Unread
@@ -328,7 +387,9 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
           </div>
 
           {error && (
-            <div className="cdn-error">{error}</div>
+            <div className="cdn-error">
+              {error}
+            </div>
           )}
 
           <div className="cdn-list">
@@ -341,13 +402,12 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
                 <h3>
                   {loading
                     ? "Checking for updates..."
+                    : filter === "unread"
+                    ? "No unread notifications"
                     : "No notifications"}
                 </h3>
 
-                <p>
-                  Your achievements and sustainability updates
-                  will appear here.
-                </p>
+                <p>{emptyMessage}</p>
               </div>
             ) : (
               visibleNotifications.map((notification) => {
@@ -371,14 +431,20 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
                         handleNotificationClick(notification)
                       }
                     >
-                      <span className={`cdn-type ${config.color}`}>
+                      <span
+                        className={`cdn-type ${config.color}`}
+                      >
                         <Icon size={22} strokeWidth={1.8} />
                       </span>
 
                       <span className="cdn-item-content">
-                        <strong>{notification.title}</strong>
+                        <strong>
+                          {notification.title}
+                        </strong>
 
-                        <span>{notification.message}</span>
+                        <span>
+                          {notification.message}
+                        </span>
 
                         <small>
                           {formatTime(notification.createdAt)}
@@ -408,7 +474,12 @@ function NotificationBell({ token, setPage, refreshKey = 0 }) {
 
           <div className="cdn-footer">
             <span className="cdn-live-dot" />
-            Staying connected to a greener tomorrow.
+
+            {userRole === "ADMIN"
+              ? "Keeping you connected to platform activity."
+              : userRole === "ORG_HEAD"
+              ? "Keeping your organization connected."
+              : "Staying connected to a greener tomorrow."}
           </div>
         </section>
       )}

@@ -17,6 +17,7 @@ public class BadgeService {
     private final UserRepository userRepository;
     private final BadgeEmailService badgeEmailService;
     private final EmailAfterCommitService emailAfterCommitService;
+    private final NotificationEventService notificationEventService;
 
     public BadgeService(
             BadgeRepository badgeRepository,
@@ -24,7 +25,8 @@ public class BadgeService {
             ActivityLogRepository activityRepository,
             UserRepository userRepository,
             BadgeEmailService badgeEmailService,
-            EmailAfterCommitService emailAfterCommitService) {
+            EmailAfterCommitService emailAfterCommitService,
+            NotificationEventService notificationEventService) {
 
         this.badgeRepository = badgeRepository;
         this.userBadgeRepository = userBadgeRepository;
@@ -32,6 +34,7 @@ public class BadgeService {
         this.userRepository = userRepository;
         this.badgeEmailService = badgeEmailService;
         this.emailAfterCommitService = emailAfterCommitService;
+        this.notificationEventService = notificationEventService;
     }
 
     @Transactional
@@ -107,6 +110,12 @@ public class BadgeService {
         if (!user.isActive()) {
             return;
         }
+
+        notificationEventService.badgeEarned(
+                user,
+                badge.getId(),
+                badge.getName()
+        );
 
         String email = user.getEmail();
         String userName = user.getName();

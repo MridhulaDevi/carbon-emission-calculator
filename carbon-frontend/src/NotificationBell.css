@@ -403,3 +403,48 @@
     transition: none !important;
   }
 }
+.cdn-type.support {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.cdn-type.organization {
+  background: #ede9fe;
+  color: #7c3aed;
+}
+
+.cdn-type.employee {
+  background: #cffafe;
+  color: #0e7490;
+}
+
+.cdn-type.user {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.cdn-type.welcome {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.cdn-type.general {
+  background: #e8f1eb;
+  color: #236b50;
+}
+
+.cdn-item-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cdn-item-content > span {
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.cdn-empty p {
+  max-width: 280px;
+  margin: 8px auto;
+  line-height: 1.6;
+}

@@ -23,9 +23,9 @@ public class OrganizationApplicationService {
     private final OrganizationRepository organizationRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
     private final OrganizationEmailService organizationEmailService;
     private final EmailAfterCommitService emailAfterCommitService;
+    private final NotificationEventService notificationEventService;
 
     public OrganizationApplicationService(
             JdbcTemplate jdbc,
@@ -33,15 +33,16 @@ public class OrganizationApplicationService {
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             OrganizationEmailService organizationEmailService,
-            EmailAfterCommitService emailAfterCommitService) {
+            EmailAfterCommitService emailAfterCommitService,
+            NotificationEventService notificationEventService) {
 
         this.jdbc = jdbc;
         this.organizationRepository = organizationRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-
         this.organizationEmailService = organizationEmailService;
         this.emailAfterCommitService = emailAfterCommitService;
+        this.notificationEventService = notificationEventService;
     }
 
     @Transactional
@@ -130,7 +131,11 @@ public class OrganizationApplicationService {
             default -> ".jpg";
         };
 
-        fileName = fileName + extension;
+        if (!fileName.toLowerCase(Locale.ROOT)
+                .endsWith(extension)) {
+
+            fileName = fileName + extension;
+        }
 
         int inserted = jdbc.update("""
                 INSERT INTO organization_applications
@@ -169,6 +174,12 @@ public class OrganizationApplicationService {
                     "An application already exists for this email. "
                     + "Please contact the administrator.");
         }
+
+        notificationEventService.organizationRequested(
+                email,
+                request.organizationName().trim(),
+                request.headName().trim()
+        );
     }
 
     @Transactional(readOnly = true)
@@ -259,18 +270,14 @@ public class OrganizationApplicationService {
         User head = new User();
 
         head.setName(headName);
-
         head.setEmail(email);
 
         head.setPassword(
                 (String) application.get("password_hash"));
 
         head.setRole("ORG_HEAD");
-
         head.setOrganization(organization);
-
         head.setActive(true);
-
         head.setMustChangePassword(false);
 
         userRepository.saveAndFlush(head);
@@ -289,6 +296,12 @@ public class OrganizationApplicationService {
                 organization.getId(),
                 adminEmail,
                 id
+        );
+
+        notificationEventService.organizationApproved(
+                id,
+                head,
+                organizationName
         );
 
         emailAfterCommitService.send(() ->
@@ -341,6 +354,11 @@ public class OrganizationApplicationService {
                 rejectionReason,
                 adminEmail,
                 id
+        );
+
+        notificationEventService.organizationRejected(
+                id,
+                organizationName
         );
 
         emailAfterCommitService.send(() ->

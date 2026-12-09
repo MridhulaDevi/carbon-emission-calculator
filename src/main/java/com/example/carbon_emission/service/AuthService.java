@@ -34,6 +34,7 @@ public class AuthService {
     private final OrganizationApplicationService applicationService;
     private final EmailService emailService;
     private final EmailAfterCommitService emailAfterCommitService;
+    private final NotificationEventService notificationEventService;
 
     @Value("${google.client.id}")
     private String googleClientId;
@@ -43,7 +44,8 @@ public class AuthService {
             JwtUtil jwtUtil,
             OrganizationApplicationService applicationService,
             EmailService emailService,
-            EmailAfterCommitService emailAfterCommitService) {
+            EmailAfterCommitService emailAfterCommitService,
+            NotificationEventService notificationEventService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = new BCryptPasswordEncoder();
@@ -51,6 +53,7 @@ public class AuthService {
         this.applicationService = applicationService;
         this.emailService = emailService;
         this.emailAfterCommitService = emailAfterCommitService;
+        this.notificationEventService = notificationEventService;
     }
 
     @Transactional
@@ -60,6 +63,7 @@ public class AuthService {
                 .trim().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmailIgnoreCase(email)) {
+
             throw new RuntimeException(
                     "Email already registered");
         }
@@ -83,7 +87,7 @@ public class AuthService {
         user.setActive(true);
         user.setMustChangePassword(false);
 
-        User savedUser = userRepository.save(user);
+        User savedUser = userRepository.saveAndFlush(user);
 
         sendWelcomeNotification(savedUser);
 
@@ -264,7 +268,12 @@ public class AuthService {
         user.setMustChangePassword(false);
         user.setTemporaryPasswordExpiry(null);
 
-        userRepository.save(user);
+        userRepository.saveAndFlush(user);
+
+        if ("EMPLOYEE".equals(user.getRole())) {
+
+            notificationEventService.employeeActivated(user);
+        }
     }
 
     @Transactional
@@ -365,7 +374,7 @@ public class AuthService {
             user.setActive(true);
             user.setMustChangePassword(false);
 
-            user = userRepository.save(user);
+            user = userRepository.saveAndFlush(user);
 
             sendWelcomeNotification(user);
         }
@@ -399,6 +408,8 @@ public class AuthService {
         if (!"USER".equals(user.getRole())) {
             return;
         }
+
+        notificationEventService.userRegistered(user);
 
         String email = user.getEmail();
         String name = user.getName();

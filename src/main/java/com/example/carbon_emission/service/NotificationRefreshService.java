@@ -21,19 +21,22 @@ public class NotificationRefreshService {
     private final BadgeService badgeService;
     private final CommunityAnalyticsService communityService;
     private final JdbcTemplate jdbcTemplate;
+    private final NotificationEventService notificationEventService;
 
     public NotificationRefreshService(
             NotificationService notificationService,
             GoalService goalService,
             BadgeService badgeService,
             CommunityAnalyticsService communityService,
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            NotificationEventService notificationEventService) {
 
         this.notificationService = notificationService;
         this.goalService = goalService;
         this.badgeService = badgeService;
         this.communityService = communityService;
         this.jdbcTemplate = jdbcTemplate;
+        this.notificationEventService = notificationEventService;
     }
 
     @Transactional
@@ -64,10 +67,6 @@ public class NotificationRefreshService {
         checkLeaderboard(user);
     }
 
-    // ==========================================
-    // GOAL NOTIFICATIONS
-    // ==========================================
-
     private void checkGoals(User user) {
 
         List<Goal> goals = goalService.getGoals(user);
@@ -82,6 +81,7 @@ public class NotificationRefreshService {
                     || goal.getEndDate() == null
                     || goal.getTarget() == null
                     || goal.getTarget() <= 0) {
+
                 continue;
             }
 
@@ -106,6 +106,12 @@ public class NotificationRefreshService {
                                 + goal.getTitle() + "\".",
                         "goals",
                         key + "_COMPLETED"
+                );
+
+                notificationEventService.goalCompleted(
+                        user,
+                        goal.getId(),
+                        goal.getTitle()
                 );
 
                 continue;
@@ -201,10 +207,6 @@ public class NotificationRefreshService {
         }
     }
 
-    // ==========================================
-    // BADGE NOTIFICATIONS
-    // ==========================================
-
     private void checkBadges(User user) {
 
         List<Map<String, Object>> badges =
@@ -225,12 +227,17 @@ public class NotificationRefreshService {
                     "badges",
                     "BADGE_" + badge.get("id")
             );
+
+            if (badge.get("id") instanceof Number badgeId) {
+
+                notificationEventService.badgeEarned(
+                        user,
+                        badgeId.longValue(),
+                        String.valueOf(badge.get("name"))
+                );
+            }
         }
     }
-
-    // ==========================================
-    // LEADERBOARD NOTIFICATIONS
-    // ==========================================
 
     private void checkLeaderboard(User user) {
 
@@ -397,10 +404,6 @@ public class NotificationRefreshService {
                 currentRank
         );
     }
-
-    // ==========================================
-    // COMMON NOTIFICATION METHOD
-    // ==========================================
 
     private void notify(
             User user,

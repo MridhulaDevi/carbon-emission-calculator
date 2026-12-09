@@ -24,6 +24,7 @@ public class OrganizationService {
     private final PasswordEncoder passwordEncoder;
     private final OrganizationEmailService emailService;
     private final OrganizationApplicationService applicationService;
+    private final NotificationEventService notificationEventService;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -32,13 +33,15 @@ public class OrganizationService {
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             OrganizationEmailService emailService,
-            OrganizationApplicationService applicationService) {
+            OrganizationApplicationService applicationService,
+            NotificationEventService notificationEventService) {
 
         this.organizationRepository = organizationRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.applicationService = applicationService;
+        this.notificationEventService = notificationEventService;
     }
 
     @Transactional(readOnly = true)
@@ -120,6 +123,8 @@ public class OrganizationService {
         );
 
         employee = userRepository.saveAndFlush(employee);
+
+        notificationEventService.employeeAdded(employee);
 
         emailService.sendEmployeeInvitation(
                 employee.getEmail(),
@@ -203,9 +208,15 @@ public class OrganizationService {
                 .orElseThrow(() ->
                         new RuntimeException("Employee not found"));
 
+        if (!employee.isActive()) {
+            return;
+        }
+
         employee.setActive(false);
 
-        userRepository.save(employee);
+        userRepository.saveAndFlush(employee);
+
+        notificationEventService.employeeDeactivated(employee);
     }
 
     @Transactional

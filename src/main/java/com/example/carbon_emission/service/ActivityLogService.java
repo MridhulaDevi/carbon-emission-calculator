@@ -1,4 +1,3 @@
-
 package com.example.carbon_emission.service;
 
 import com.example.carbon_emission.dto.ActivityLogRequest;
@@ -8,6 +7,7 @@ import com.example.carbon_emission.repository.ActivityLogRepository;
 import com.example.carbon_emission.repository.UserRepository;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -17,18 +17,21 @@ public class ActivityLogService {
     private final ActivityLogRepository activityRepository;
     private final UserRepository userRepository;
     private final EmissionService emissionService;
+    private final NotificationEventService notificationEventService;
 
     public ActivityLogService(
             ActivityLogRepository activityRepository,
             UserRepository userRepository,
-            EmissionService emissionService) {
+            EmissionService emissionService,
+            NotificationEventService notificationEventService) {
 
         this.activityRepository = activityRepository;
         this.userRepository = userRepository;
         this.emissionService = emissionService;
+        this.notificationEventService = notificationEventService;
     }
 
-    // ADD ACTIVITY
+    @Transactional
     public ActivityLog addActivity(
             ActivityLogRequest request,
             String email) {
@@ -52,10 +55,13 @@ public class ActivityLogService {
         activity.setEmission(emission);
         activity.setUser(user);
 
-        return activityRepository.save(activity);
+        ActivityLog saved = activityRepository.save(activity);
+
+        notificationEventService.activityCreated(user, saved);
+
+        return saved;
     }
 
-    // GET ACTIVITIES
     public List<ActivityLog> getActivities(String email) {
 
         User user = userRepository.findByEmail(email)
@@ -65,7 +71,7 @@ public class ActivityLogService {
         return activityRepository.findByUser(user);
     }
 
-    // UPDATE ACTIVITY
+    @Transactional
     public ActivityLog updateActivity(
             Long id,
             ActivityLogRequest request,
@@ -95,10 +101,14 @@ public class ActivityLogService {
         activity.setLogDate(request.getLogDate());
         activity.setEmission(emission);
 
-        return activityRepository.save(activity);
+        ActivityLog updated = activityRepository.save(activity);
+
+        notificationEventService.activityUpdated(user, updated);
+
+        return updated;
     }
 
-    // DELETE ACTIVITY
+    @Transactional
     public void deleteActivity(Long id, String email) {
 
         User user = userRepository.findByEmail(email)
@@ -114,5 +124,7 @@ public class ActivityLogService {
         }
 
         activityRepository.delete(activity);
+
+        notificationEventService.activityDeleted(user, activity);
     }
 }

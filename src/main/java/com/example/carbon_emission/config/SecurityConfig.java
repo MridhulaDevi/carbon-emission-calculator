@@ -2,6 +2,8 @@ package com.example.carbon_emission.config;
 
 import com.example.carbon_emission.security.JwtAuthenticationFilter;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -63,18 +65,20 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // ============================
+                        // ERROR DISPATCH
+
+                        .dispatcherTypeMatchers(
+                                DispatcherType.ERROR
+                        ).permitAll()
+
                         // CORS PREFLIGHT
-                        // ============================
 
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/**"
                         ).permitAll()
 
-                        // ============================
                         // PUBLIC AUTHENTICATION
-                        // ============================
 
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -87,34 +91,26 @@ public class SecurityConfig {
                                 "/api/auth/organization/register"
                         ).permitAll()
 
-                        // ============================
                         // MANDATORY PASSWORD CHANGE
-                        // ============================
 
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/change-temporary-password"
                         ).hasRole("PASSWORD_CHANGE_REQUIRED")
 
-                        // ============================
                         // PLATFORM ADMIN
-                        // ============================
 
                         .requestMatchers(
                                 "/api/admin/**"
                         ).hasRole("ADMIN")
 
-                        // ============================
                         // ORGANIZATION HEAD
-                        // ============================
 
                         .requestMatchers(
                                 "/api/organization/**"
                         ).hasRole("ORG_HEAD")
 
-                        // ============================
-                        // SUPPORT TICKETS
-                        // ============================
+                        // SUPPORT TICKETS - ALL ROLES
 
                         .requestMatchers(
                                 "/api/support",
@@ -126,9 +122,19 @@ public class SecurityConfig {
                                 "ADMIN"
                         )
 
-                        // ============================
+                        // NOTIFICATIONS - ALL ROLES
+
+                        .requestMatchers(
+                                "/api/notifications",
+                                "/api/notifications/**"
+                        ).hasAnyRole(
+                                "USER",
+                                "EMPLOYEE",
+                                "ORG_HEAD",
+                                "ADMIN"
+                        )
+
                         // EMISSION FACTORS
-                        // ============================
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -141,9 +147,19 @@ public class SecurityConfig {
                                 "ORG_HEAD"
                         )
 
-                        // ============================
+                        // ASK CARDO - ALL FOUR ROLES
+
+                        .requestMatchers(
+                                "/api/chatbot",
+                                "/api/chatbot/**"
+                        ).hasAnyRole(
+                                "USER",
+                                "EMPLOYEE",
+                                "ORG_HEAD",
+                                "ADMIN"
+                        )
+
                         // INDIVIDUAL WORKSPACE
-                        // ============================
 
                         .anyRequest().hasAnyRole(
                                 "USER",
@@ -160,9 +176,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // ============================
     // CORS CONFIGURATION
-    // ============================
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
